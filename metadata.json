@@ -1,0 +1,6 @@
+{
+  "name": "QuantPulse",
+  "description": "Crypto multi-timeframe probability, technical indicator, backtesting, and signal workstation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

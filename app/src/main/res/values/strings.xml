@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">QuantPulse</string>
+    <string name="app_tagline">Multi-Timeframe Crypto Probability &amp; Signal Workstation</string>
+    <string name="nav_dashboard">Terminal</string>
+    <string name="nav_datasets">Datasets</string>
+    <string name="nav_backtest">Backtest</string>
+    <string name="nav_vision">Chart AI</string>
+    <string name="nav_settings">Settings</string>
+    <string name="decision_long">LONG BIAS</string>
+    <string name="decision_short">SHORT BIAS</string>
+    <string name="decision_wait">WAIT</string>
+    <string name="insufficient_data">INSUFFICIENT DATA</string>
+    <string name="disclaimer_analytical">Analytical decision-support only. Probabilities reflect historical statistical models and do not guarantee future price action or execute trades.</string>
+</resources>
