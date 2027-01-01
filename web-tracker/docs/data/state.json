@@ -1,0 +1,33 @@
+{
+  "updatedAtMs": 0,
+  "invertS2": true,
+  "systems": [
+    {
+      "code": "S1_INST",
+      "label": "S1 Inst",
+      "fullName": "4-Factor Institutional Confluence",
+      "tfs": "4H / 1D"
+    },
+    {
+      "code": "S2_VWAP",
+      "label": "S2 Inv",
+      "fullName": "VWAP + Orderflow (Inverted)",
+      "tfs": "1H / 4H"
+    },
+    {
+      "code": "S3_TREND",
+      "label": "S3 Trend",
+      "fullName": "Trend Pullback + Volatility Filter",
+      "tfs": "4H / 1D"
+    },
+    {
+      "code": "S4_SCORE",
+      "label": "S4 Score",
+      "fullName": "Weighted Confluence Scoring Engine",
+      "tfs": "4H / 1D"
+    }
+  ],
+  "nextTradeId": 1,
+  "assets": [],
+  "trades": []
+}

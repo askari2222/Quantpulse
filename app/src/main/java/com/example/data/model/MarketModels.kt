@@ -4,7 +4,8 @@ import com.example.config.Timeframe
 
 enum class DataSourceType(val label: String) {
     HISTORICAL_UPLOAD("Historical Upload"),
-    BINANCE_LIVE("Binance Live API")
+    BINANCE_LIVE("Binance Live API"),
+    YAHOO_LIVE("Yahoo Finance Live")
 }
 
 data class Candle(

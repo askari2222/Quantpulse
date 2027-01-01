@@ -30,15 +30,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.example.config.ProbabilityModelType
 import com.example.config.WorkstationSettings
+import com.example.data.local.DatasetMetaEntity
+import com.example.data.model.DatasetHealthReport
+import com.example.data.model.PairDataReadiness
 import com.example.notifications.BackgroundScanStatus
+import com.example.ui.components.HealthStateChip
 import com.example.ui.components.formatUtcTimestamp
 import com.example.ui.theme.BullishText
 import com.example.ui.theme.CautionAmber
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.ElectricCyanDim
+import com.example.ui.theme.MonoNumberStyle
 import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.TerminalBorder
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -48,6 +67,11 @@ fun SettingsScreen(
     settings: WorkstationSettings,
     hasNotificationPermission: Boolean = true,
     backgroundScanStatus: BackgroundScanStatus = BackgroundScanStatus(),
+    healthReport: DatasetHealthReport? = null,
+    datasetMetas: List<DatasetMetaEntity> = emptyList(),
+    isSeedingBundled: Boolean = false,
+    isRefreshingAll: Boolean = false,
+    onRefreshAll: () -> Unit = {},
     onUpdateSettings: ((WorkstationSettings) -> WorkstationSettings) -> Unit,
     onRequestNotificationPermission: () -> Unit = {},
     onOpenNotificationSettings: () -> Unit = {},
@@ -55,8 +79,10 @@ fun SettingsScreen(
     onTriggerBackgroundScan: () -> Unit = {}
 ) {
     var newPairInput by remember { mutableStateOf("") }
+    var newStockInput by remember { mutableStateOf("") }
     var exchangeUrlInput by remember(settings.exchangeBaseUrl) { mutableStateOf(settings.exchangeBaseUrl) }
     var alertFeedback by remember { mutableStateOf<String?>(null) }
+    var showDatasetDiagnostics by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -202,6 +228,43 @@ fun SettingsScreen(
 
         item {
             SectionCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("CRT Sweep Confluence Filter", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(
+                            "Fewer trades, higher quality: requires Candle Range Theory (C1/C2 sweep back inside range + FVG/MSS) to agree with Wick Cluster or MTF setups before firing a signal.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = settings.requireCrtConfluence,
+                        onCheckedChange = { enabled ->
+                            onUpdateSettings { it.copy(requireCrtConfluence = enabled) }
+                        },
+                        modifier = Modifier.testTag("crt_confluence_switch")
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (settings.requireCrtConfluence) {
+                        "Active: Only A+ confluence trades (Wick + CRT or confirmed CRT + MTF) trigger auto-signals."
+                    } else {
+                        "Relaxed: Wick Cluster or MTF signals trigger independently without CRT sweep confirmation."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (settings.requireCrtConfluence) BullishText else CautionAmber
+                )
+            }
+        }
+
+        item {
+            SectionCard {
                 Text("Quantitative Model Selection", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Text(
                     "Choose the probability estimation model used across all horizons (chronologically validated, zero lookahead).",
@@ -322,7 +385,7 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    "Active Pairs: ${settings.allSupportedPairs().joinToString { it.symbol }}",
+                    "Active Crypto Pairs: ${settings.allCryptoPairs().joinToString { it.symbol }}",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted
                 )
@@ -331,7 +394,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = newPairInput,
                         onValueChange = { newPairInput = it.uppercase() },
-                        label = { Text("Add Pair (e.g. AVAXUSDT)") },
+                        label = { Text("Add Crypto Pair (e.g. AVAXUSDT)") },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -353,6 +416,141 @@ fun SettingsScreen(
                         modifier = Modifier.testTag("add_custom_pair_button")
                     ) {
                         Text("Add")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    "US Stock Watchlist (${settings.allStockPairs().size}): ${settings.allStockPairs().joinToString { it.symbol }}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = newStockInput,
+                        onValueChange = { newStockInput = it.uppercase() },
+                        label = { Text("Add US Stock (e.g. META, GOOGL)") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("add_custom_stock_input")
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val clean = newStockInput.trim().uppercase()
+                            if (clean.isNotEmpty() && clean.length <= 6) {
+                                onUpdateSettings { s ->
+                                    val updated = (s.customStocksCsv.split(",") + clean)
+                                        .map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(",")
+                                    s.copy(customStocksCsv = updated)
+                                }
+                                newStockInput = ""
+                            }
+                        },
+                        modifier = Modifier.testTag("add_custom_stock_button")
+                    ) {
+                        Text("Add")
+                    }
+                }
+            }
+        }
+
+        // Background Dataset Engine Health & Diagnostics
+        item {
+            SectionCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Storage, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("Background Datasets & Sync", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(
+                                text = when {
+                                    isSeedingBundled -> "Indexing bundled 9Y 4H crypto archive..."
+                                    healthReport != null -> "${healthReport.readyPairsCount}/${healthReport.rows.size} assets ready • ${healthReport.totalCandlesStored} candles"
+                                    else -> "Runs automatically in the background."
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showDatasetDiagnostics = !showDatasetDiagnostics },
+                        modifier = Modifier.testTag("toggle_dataset_diagnostics")
+                    ) {
+                        Icon(
+                            if (showDatasetDiagnostics) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = "Toggle Dataset Details",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(if (showDatasetDiagnostics) "Hide" else "Inspect", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onRefreshAll,
+                    enabled = !isRefreshingAll && !isSeedingBundled,
+                    colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = ObsidianBg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_sync_all_button")
+                ) {
+                    if (isRefreshingAll) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = ObsidianBg)
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                    Text("Sync Crypto + US Stocks Candles Now", style = MaterialTheme.typography.labelLarge)
+                }
+
+                AnimatedVisibility(visible = showDatasetDiagnostics && healthReport != null) {
+                    Column(modifier = Modifier.padding(top = 10.dp)) {
+                        HorizontalDivider(color = TerminalBorder, modifier = Modifier.padding(bottom = 8.dp))
+                        healthReport?.rows?.forEach { row ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = row.symbol.removeSuffix("USDT"),
+                                    style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1.1f)
+                                )
+                                Box(modifier = Modifier.weight(1f)) { HealthStateChip(row.status15m) }
+                                Box(modifier = Modifier.weight(1f)) { HealthStateChip(row.status1h) }
+                                Box(modifier = Modifier.weight(1f)) { HealthStateChip(row.status4h) }
+                                val col = when (row.readiness) {
+                                    PairDataReadiness.READY -> BullishText
+                                    PairDataReadiness.PARTIAL -> CautionAmber
+                                    PairDataReadiness.MISSING -> TextMuted
+                                }
+                                Text(
+                                    text = row.readiness.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = col,
+                                    modifier = Modifier.weight(0.8f)
+                                )
+                            }
+                        }
+                        if (datasetMetas.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Bundled 4H Archives: ${datasetMetas.size} verified CSV datasets active.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextMuted
+                            )
+                        }
                     }
                 }
             }

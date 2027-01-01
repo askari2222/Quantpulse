@@ -20,7 +20,11 @@ import com.example.analysis.WorkstationAnalysisRunner
 import com.example.backtesting.BacktestConfig
 import com.example.backtesting.BacktestReport
 import com.example.backtesting.BacktestSimulator
+import com.example.backtesting.FourSystemBacktestEngine
+import com.example.backtesting.FourSystemBacktestReport
+import com.example.config.AssetClass
 import com.example.config.SettingsRepository
+import com.example.config.Timeframe
 import com.example.config.WorkstationSettings
 import com.example.data.local.BacktestRecordEntity
 import com.example.data.local.BundledDatasetSeeder
@@ -38,6 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,11 +94,25 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
     private val _liveStatus = MutableStateFlow(LiveMarketStatus())
     val liveStatus: StateFlow<LiveMarketStatus> = _liveStatus.asStateFlow()
 
+    private val _stockLiveStatus = MutableStateFlow(
+        LiveMarketStatus(
+            exchange = "Yahoo Finance",
+            statusMessage = "Tap Sync Stocks for live 15m / 1H / 4H US equities data."
+        )
+    )
+    val stockLiveStatus: StateFlow<LiveMarketStatus> = _stockLiveStatus.asStateFlow()
+
     private val _backtestReport = MutableStateFlow<BacktestReport?>(null)
     val backtestReport: StateFlow<BacktestReport?> = _backtestReport.asStateFlow()
 
     private val _isBacktesting = MutableStateFlow(false)
     val isBacktesting: StateFlow<Boolean> = _isBacktesting.asStateFlow()
+
+    private val _fourSystemBacktestReport = MutableStateFlow<FourSystemBacktestReport?>(null)
+    val fourSystemBacktestReport: StateFlow<FourSystemBacktestReport?> = _fourSystemBacktestReport.asStateFlow()
+
+    private val _isRunningFourSystemBacktest = MutableStateFlow(false)
+    val isRunningFourSystemBacktest: StateFlow<Boolean> = _isRunningFourSystemBacktest.asStateFlow()
 
     private val _backtestHistory = MutableStateFlow<List<BacktestRecordEntity>>(emptyList())
     val backtestHistory: StateFlow<List<BacktestRecordEntity>> = _backtestHistory.asStateFlow()
@@ -126,9 +146,9 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
             }
             _isSeedingDatasets.value = false
 
-            // Build or load compact 4H binary archive indexes (1 symbol at a time, <8 MB heap)
+            // Build or load compact 4H binary archive indexes for Crypto pairs only (<8 MB heap)
             withContext(Dispatchers.Default) {
-                val pairs = _settings.value.allSupportedPairs()
+                val pairs = _settings.value.allCryptoPairs()
                 for (pair in pairs) {
                     ArchiveIndexEngine.loadOrBuildIndex(getApplication(), dao, pair.symbol)?.let { idx ->
                         archiveIndexes[pair.symbol] = idx
@@ -146,7 +166,7 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 intervalMinutes = _settings.value.backgroundIntervalMinutes
             )
 
-            // Auto-sync live 15m/1H/4H market data on launch if tickers are missing or >5 min stale
+            // Auto-sync live crypto + US stocks on launch if tickers are missing or >5 min stale
             val shouldAutoSync = withContext(Dispatchers.IO) {
                 val cached = marketRepo.getCachedTickers()
                 val latest = cached.values.maxOfOrNull { it.fetchedAtMs }
@@ -155,15 +175,18 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                     (System.currentTimeMillis() - latest) > 5 * 60_000L
             }
             if (shouldAutoSync) {
-                refreshLiveMarket()
+                refreshAllMarkets()
             }
 
             // Gentle foreground auto-refresh every 5 minutes while app is open
             launch {
                 while (isActive) {
                     delay(5L * 60_000L)
-                    if (_settings.value.backgroundMonitorEnabled && !_liveStatus.value.isRefreshing) {
-                        refreshLiveMarket()
+                    if (_settings.value.backgroundMonitorEnabled &&
+                        !_liveStatus.value.isRefreshing &&
+                        !_stockLiveStatus.value.isRefreshing
+                    ) {
+                        refreshAllMarkets()
                     }
                 }
             }
@@ -256,9 +279,9 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
         if (_liveStatus.value.isRefreshing) return
         viewModelScope.launch {
             val s = _settings.value
-            val symbols = s.allSupportedPairs().map { it.symbol }
+            val symbols = s.allCryptoPairs().map { it.symbol }
             _liveStatus.update {
-                it.copy(isRefreshing = true, isError = false, statusMessage = "Fetching ${symbols.size} pairs from ${s.exchangeName}...")
+                it.copy(isRefreshing = true, isError = false, statusMessage = "Fetching ${symbols.size} crypto pairs from ${s.exchangeName}...")
             }
             val result = withContext(Dispatchers.IO) {
                 marketRepo.refreshLiveMarketData(
@@ -274,6 +297,87 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 statusMessage = result.message,
                 isError = !result.success
             )
+            recomputeAllAnalysis()
+        }
+    }
+
+    fun refreshStocksMarket() {
+        if (_stockLiveStatus.value.isRefreshing) return
+        viewModelScope.launch {
+            val s = _settings.value
+            val symbols = s.allStockPairs().map { it.symbol }
+            _stockLiveStatus.update {
+                it.copy(isRefreshing = true, isError = false, statusMessage = "Fetching ${symbols.size} US stocks from Yahoo Finance...")
+            }
+            val result = withContext(Dispatchers.IO) {
+                marketRepo.refreshUsStocksData(symbols)
+            }
+            _stockLiveStatus.value = LiveMarketStatus(
+                isRefreshing = false,
+                lastSuccessMs = if (result.success) result.fetchedAtMs else _stockLiveStatus.value.lastSuccessMs,
+                exchange = result.exchange,
+                statusMessage = result.message,
+                isError = !result.success
+            )
+            recomputeAllAnalysis()
+        }
+    }
+
+    fun refreshAllMarkets() {
+        viewModelScope.launch {
+            val s = _settings.value
+            val cryptoSymbols = s.allCryptoPairs().map { it.symbol }
+            val stockSymbols = s.allStockPairs().map { it.symbol }
+            val runCrypto = !_liveStatus.value.isRefreshing
+            val runStocks = !_stockLiveStatus.value.isRefreshing
+            if (!runCrypto && !runStocks) return@launch
+
+            if (runCrypto) {
+                _liveStatus.update {
+                    it.copy(isRefreshing = true, isError = false, statusMessage = "Fetching ${cryptoSymbols.size} crypto pairs...")
+                }
+            }
+            if (runStocks) {
+                _stockLiveStatus.update {
+                    it.copy(isRefreshing = true, isError = false, statusMessage = "Fetching ${stockSymbols.size} US stocks...")
+                }
+            }
+
+            withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val cryptoJob = if (runCrypto) {
+                        async {
+                            marketRepo.refreshLiveMarketData(
+                                symbols = cryptoSymbols,
+                                baseUrl = s.exchangeBaseUrl,
+                                exchangeName = s.exchangeName
+                            )
+                        }
+                    } else null
+                    val stockJob = if (runStocks) {
+                        async { marketRepo.refreshUsStocksData(stockSymbols) }
+                    } else null
+
+                    cryptoJob?.await()?.let { res ->
+                        _liveStatus.value = LiveMarketStatus(
+                            isRefreshing = false,
+                            lastSuccessMs = if (res.success) res.fetchedAtMs else _liveStatus.value.lastSuccessMs,
+                            exchange = res.exchange,
+                            statusMessage = res.message,
+                            isError = !res.success
+                        )
+                    }
+                    stockJob?.await()?.let { res ->
+                        _stockLiveStatus.value = LiveMarketStatus(
+                            isRefreshing = false,
+                            lastSuccessMs = if (res.success) res.fetchedAtMs else _stockLiveStatus.value.lastSuccessMs,
+                            exchange = res.exchange,
+                            statusMessage = res.message,
+                            isError = !res.success
+                        )
+                    }
+                }
+            }
             recomputeAllAnalysis()
         }
     }
@@ -307,6 +411,33 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             _isBacktesting.value = false
+        }
+    }
+
+    fun runFourSystemBacktest(lookbackDays: Int = 365) {
+        if (_isRunningFourSystemBacktest.value) return
+        viewModelScope.launch {
+            _isRunningFourSystemBacktest.value = true
+            val currentSettings = _settings.value
+            val report = withContext(Dispatchers.Default) {
+                val cryptoPairs = currentSettings.allCryptoPairs().filter { it.assetClass == AssetClass.CRYPTO }
+                val candlesMap = mutableMapOf<String, List<com.example.data.model.Candle>>()
+                // (lookbackDays + 255d warmup for 1D EMA200) * 6 bars/day
+                val barLimit = ((lookbackDays + 255) * 6).coerceAtLeast(3800)
+                for (pair in cryptoPairs) {
+                    val (candles, _) = marketRepo.loadRecentCombinedCandles(pair.symbol, Timeframe.H4, limit = barLimit)
+                    if (candles.isNotEmpty()) {
+                        candlesMap[pair.symbol] = candles
+                    }
+                }
+                FourSystemBacktestEngine.runAcrossPairs(
+                    candlesBySymbol = candlesMap,
+                    settings = currentSettings,
+                    lookbackDays = lookbackDays
+                )
+            }
+            _fourSystemBacktestReport.value = report
+            _isRunningFourSystemBacktest.value = false
         }
     }
 
@@ -404,7 +535,7 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
 
     fun triggerBackgroundScanNow() {
         SignalMonitorScheduler.triggerImmediateScan(getApplication())
-        refreshLiveMarket()
+        refreshAllMarkets()
     }
 
     fun refreshBackgroundScanStatus() {

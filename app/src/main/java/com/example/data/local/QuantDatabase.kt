@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.Candle
@@ -119,7 +120,10 @@ data class BacktestRecordEntity(
 
 @Entity(
     tableName = "tracked_signals",
-    indices = [Index(value = ["symbol", "status"])]
+    indices = [
+        Index(value = ["symbol", "status"]),
+        Index(value = ["systemCode", "status"])
+    ]
 )
 data class TrackedSignalEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -140,7 +144,8 @@ data class TrackedSignalEntity(
     val bestPriceSeen: Double,
     val worstPriceSeen: Double,
     val unrealizedPnlPct: Double = 0.0,
-    val realizedPnlPct: Double? = null
+    val realizedPnlPct: Double? = null,
+    val systemCode: String = "S1_INST"
 )
 
 data class CandleGroupStat(
@@ -160,6 +165,12 @@ interface QuantDao {
 
     @Query("SELECT * FROM candles WHERE symbol = :symbol AND timeframeCode = :timeframeCode AND sourceType = :sourceType ORDER BY timestampMs DESC LIMIT :limit")
     suspend fun getRecentCandlesBySource(symbol: String, timeframeCode: String, sourceType: String, limit: Int): List<CandleEntity>
+
+    @Query("SELECT * FROM candles WHERE symbol = :symbol AND timeframeCode = :timeframeCode AND sourceType != :excludedSource ORDER BY timestampMs DESC LIMIT :limit")
+    suspend fun getRecentLiveCandles(symbol: String, timeframeCode: String, excludedSource: String = "HISTORICAL_UPLOAD", limit: Int): List<CandleEntity>
+
+    @Query("SELECT * FROM candles WHERE symbol = :symbol AND timeframeCode = :timeframeCode AND sourceType != :excludedSource ORDER BY timestampMs ASC")
+    suspend fun getLiveCandles(symbol: String, timeframeCode: String, excludedSource: String = "HISTORICAL_UPLOAD"): List<CandleEntity>
 
     @Query("SELECT symbol, timeframeCode, exchange, COUNT(*) as candleCount FROM candles GROUP BY symbol, timeframeCode, exchange")
     suspend fun getCandleGroupStats(): List<CandleGroupStat>
@@ -206,10 +217,10 @@ interface QuantDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBacktestRecord(record: BacktestRecordEntity)
 
-    @Query("SELECT * FROM tracked_signals ORDER BY openedAtMs DESC LIMIT 200")
+    @Query("SELECT * FROM tracked_signals ORDER BY openedAtMs DESC")
     fun observeTrackedSignals(): Flow<List<TrackedSignalEntity>>
 
-    @Query("SELECT * FROM tracked_signals ORDER BY openedAtMs DESC LIMIT 200")
+    @Query("SELECT * FROM tracked_signals ORDER BY openedAtMs DESC")
     suspend fun getAllTrackedSignals(): List<TrackedSignalEntity>
 
     @Query("SELECT * FROM tracked_signals WHERE status = 'OPEN'")
@@ -218,7 +229,7 @@ interface QuantDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTrackedSignal(signal: TrackedSignalEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Update
     suspend fun updateTrackedSignals(signals: List<TrackedSignalEntity>)
 
     @Query("DELETE FROM tracked_signals WHERE id = :id")
@@ -236,7 +247,7 @@ interface QuantDao {
         BacktestRecordEntity::class,
         TrackedSignalEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class QuantDatabase : RoomDatabase() {
@@ -277,6 +288,13 @@ abstract class QuantDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tracked_signals` ADD COLUMN `systemCode` TEXT NOT NULL DEFAULT 'S1_INST'")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_tracked_signals_systemCode_status` ON `tracked_signals` (`systemCode`, `status`)")
+            }
+        }
+
         fun getInstance(context: Context): QuantDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -284,7 +302,7 @@ abstract class QuantDatabase : RoomDatabase() {
                     QuantDatabase::class.java,
                     "quantpulse.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

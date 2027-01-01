@@ -18,8 +18,8 @@ enum class BacktestPresetStrategy(val label: String, val description: String, va
     BEARISH_EMA_MACD("Short: EMA 20 < EMA 50 + MACD", "Trend-following bearish crossover with negative MACD histogram.", isShort = true),
     MTF_ALIGNED_LONG("Long: Multi-TF Bullish Alignment", "Simulates multi-timeframe confirmation using EMA200 + EMA20/50 + Supertrend + RSI."),
     VOL_EXPANSION_STRUCTURE("Long: Volume Expansion + Structure", "Relative Volume >= 1.35x alongside confirmed bullish market structure."),
-    FVG_DISPLACEMENT_BULL("Long: 4H FVG Displacement", "Causal Bullish FVG from strong displacement candle, retracement into zone, and bullish rejection close."),
-    FVG_DISPLACEMENT_BEAR("Short: 4H FVG Displacement", "Causal Bearish FVG from strong displacement candle, upward retracement into zone, and bearish rejection close.", isShort = true)
+    WICK_CLUSTER_BUY("Buy: Wick Cluster Sweep & Reclaim", "Maps multi-wick Demand clusters and enters BUY on liquidity sweep + bullish reclaim close."),
+    WICK_CLUSTER_SELL("Sell: Wick Cluster Sweep & Reject", "Maps multi-wick Supply clusters and enters SELL on buy-side sweep + bearish rejection close.", isShort = true)
 }
 
 data class BacktestConfig(
@@ -31,7 +31,8 @@ data class BacktestConfig(
     val maxHoldingBars: Int = 24,
     val feePctPerSide: Double = 0.10,
     val slippagePctPerSide: Double = 0.05,
-    val useWalkForwardSplit: Boolean = true
+    val useWalkForwardSplit: Boolean = true,
+    val useBreakEvenProtection: Boolean = true
 )
 
 data class RegimePerformance(
@@ -136,15 +137,23 @@ object BacktestSimulator {
             var exitIdx = min(closed.lastIndex, entryIdx + config.maxHoldingBars)
             var exitPrice = if (isShort) closed[exitIdx].close * (1.0 + slippage) else closed[exitIdx].close * (1.0 - slippage)
             var exitReason = "Max Hold"
+            var activeStop = stopPrice
+            var bestSeen = fillEntry
+            var lockStage = 0 // 0 = initial SL, 1 = Break Even, 2 = Profit Lock
+            val rtCostBuffer = 2.0 * (fee + slippage) + 0.001
 
             for (j in entryIdx..exitIdx) {
                 val bar = closed[j]
                 if (isShort) {
-                    // Conservative order: check stop-loss (high >= stop) first
-                    if (bar.high >= stopPrice) {
+                    // Conservative order: check existing activeStop (high >= stop) BEFORE ratcheting on bar j
+                    if (bar.high >= activeStop) {
                         exitIdx = j
-                        exitPrice = max(bar.open, stopPrice) * (1.0 + slippage)
-                        exitReason = "Stop Loss"
+                        exitPrice = max(bar.open, activeStop) * (1.0 + slippage)
+                        exitReason = when (lockStage) {
+                            2 -> "Profit Lock"
+                            1 -> "Break Even"
+                            else -> "Stop Loss"
+                        }
                         break
                     }
                     if (bar.low <= targetPrice) {
@@ -153,11 +162,33 @@ object BacktestSimulator {
                         exitReason = "Take Profit"
                         break
                     }
+                    if (config.useBreakEvenProtection) {
+                        bestSeen = min(bestSeen, bar.low)
+                        val tpDist = (fillEntry - targetPrice).coerceAtLeast(1e-9)
+                        val progress = (fillEntry - bestSeen) / tpDist
+                        if (progress >= 0.78) {
+                            val trailStop = fillEntry - 0.45 * tpDist
+                            if (trailStop < activeStop) {
+                                activeStop = trailStop
+                                lockStage = 2
+                            }
+                        } else if (progress >= 0.55) {
+                            val beStop = fillEntry * (1.0 - rtCostBuffer)
+                            if (beStop < activeStop) {
+                                activeStop = beStop
+                                lockStage = max(lockStage, 1)
+                            }
+                        }
+                    }
                 } else {
-                    if (bar.low <= stopPrice) {
+                    if (bar.low <= activeStop) {
                         exitIdx = j
-                        exitPrice = min(bar.open, stopPrice) * (1.0 - slippage)
-                        exitReason = "Stop Loss"
+                        exitPrice = min(bar.open, activeStop) * (1.0 - slippage)
+                        exitReason = when (lockStage) {
+                            2 -> "Profit Lock"
+                            1 -> "Break Even"
+                            else -> "Stop Loss"
+                        }
                         break
                     }
                     if (bar.high >= targetPrice) {
@@ -165,6 +196,24 @@ object BacktestSimulator {
                         exitPrice = max(bar.open, targetPrice) * (1.0 - slippage)
                         exitReason = "Take Profit"
                         break
+                    }
+                    if (config.useBreakEvenProtection) {
+                        bestSeen = max(bestSeen, bar.high)
+                        val tpDist = (targetPrice - fillEntry).coerceAtLeast(1e-9)
+                        val progress = (bestSeen - fillEntry) / tpDist
+                        if (progress >= 0.78) {
+                            val trailStop = fillEntry + 0.45 * tpDist
+                            if (trailStop > activeStop) {
+                                activeStop = trailStop
+                                lockStage = 2
+                            }
+                        } else if (progress >= 0.55) {
+                            val beStop = fillEntry * (1.0 + rtCostBuffer)
+                            if (beStop > activeStop) {
+                                activeStop = beStop
+                                lockStage = max(lockStage, 1)
+                            }
+                        }
                     }
                 }
             }
@@ -300,101 +349,110 @@ object BacktestSimulator {
             BacktestPresetStrategy.BEARISH_EMA_MACD -> emaBear && macdBear && snap.ema20[barIdx - 1] >= snap.ema50[barIdx - 1]
             BacktestPresetStrategy.MTF_ALIGNED_LONG -> snap.closedCandles[barIdx].close > snap.ema200[barIdx] && emaBull && stGreen && rsiAbove50
             BacktestPresetStrategy.VOL_EXPANSION_STRUCTURE -> rvolExp && recentBullStructure && macdBull
-            BacktestPresetStrategy.FVG_DISPLACEMENT_BULL -> hasCausalFvgRejectionSignal(barIdx, snap, isBullish = true)
-            BacktestPresetStrategy.FVG_DISPLACEMENT_BEAR -> hasCausalFvgRejectionSignal(barIdx, snap, isBullish = false)
+            BacktestPresetStrategy.WICK_CLUSTER_BUY -> hasCausalWickClusterSignal(barIdx, snap, isBuy = true)
+            BacktestPresetStrategy.WICK_CLUSTER_SELL -> hasCausalWickClusterSignal(barIdx, snap, isBuy = false)
         }
     }
 
-    private fun hasCausalFvgRejectionSignal(
+    private fun hasCausalWickClusterSignal(
         barIdx: Int,
         snap: TimeframeIndicatorSnapshot,
-        isBullish: Boolean
+        isBuy: Boolean
     ): Boolean {
         if (barIdx < 24) return false
         val closed = snap.closedCandles
         val cur = closed[barIdx]
         val prev = closed[barIdx - 1]
-        val curBody = abs(cur.close - cur.open)
-        val curRange = (cur.high - cur.low).coerceAtLeast(1e-9)
+        val atrCur = snap.atr14.getOrNull(barIdx)?.takeIf { it > 0.0 } ?: (cur.close * 0.015)
+        val tol = (atrCur * 0.65).coerceIn(cur.close * 0.0025, cur.close * 0.022)
 
-        val searchStart = max(22, barIdx - 14)
-        for (fvgEnd in (barIdx - 1) downTo searchStart) {
-            val c1 = closed[fvgEnd - 2]
-            val c2 = closed[fvgEnd - 1]
-            val c3 = closed[fvgEnd]
-
-            val c2Range = (c2.high - c2.low).coerceAtLeast(1e-9)
-            val c2Body = abs(c2.close - c2.open)
-            val bodyRatio = c2Body / c2Range
-            val atr = snap.atr14.getOrNull(fvgEnd - 1)?.takeIf { it > 0.0 } ?: (c2.close * 0.015)
-
-            var avgBody20 = 0.0
-            for (k in (fvgEnd - 21) until (fvgEnd - 1)) {
-                avgBody20 += abs(closed[k].close - closed[k].open)
-            }
-            avgBody20 /= 20.0
-
-            val strongDisplacement = avgBody20 > 0.0 &&
-                c2Body >= avgBody20 * 1.40 &&
-                bodyRatio >= 0.52 &&
-                c2Range >= atr * 1.10
-
-            if (!strongDisplacement) continue
-
-            if (isBullish) {
-                if (c2.close <= c2.open) continue
-                val gap = c3.low - c1.high
-                if (gap < atr * 0.12) continue
-
-                val lower = c1.high
-                val upper = c3.low
-                val mid = (lower + upper) / 2.0
-
-                // Ensure not previously invalidated before barIdx
-                var invalidated = false
-                for (k in (fvgEnd + 1) until barIdx) {
-                    if (closed[k].close < lower) {
-                        invalidated = true
-                        break
-                    }
+        // Collect causal significant wicks up to barIdx - 2
+        val scanStart = max(0, barIdx - 96)
+        val wicks = mutableListOf<Triple<Int, Double, Double>>() // idx, low, high
+        for (i in scanStart..(barIdx - 2)) {
+            val c = closed[i]
+            val range = (c.high - c.low).coerceAtLeast(1e-9)
+            val atr = snap.atr14.getOrNull(i)?.takeIf { it > 0.0 } ?: atrCur
+            if (isBuy) {
+                val bodyLow = min(c.open, c.close)
+                val lw = (bodyLow - c.low).coerceAtLeast(0.0)
+                if (lw >= range * 0.34 && lw >= atr * 0.38) {
+                    wicks.add(Triple(i, c.low, min(bodyLow, c.low + atr * 0.85)))
                 }
-                if (invalidated) continue
-
-                // Current bar enters/touches FVG, holds above lower boundary, and shows bullish rejection/engulfing
-                val touchedZone = cur.low <= upper && cur.close >= lower
-                if (!touchedZone) continue
-
-                val lowerWick = min(cur.open, cur.close) - cur.low
-                val bullishRejection = (cur.close > cur.open && (cur.close >= mid || lowerWick >= curBody * 0.55)) ||
-                    (cur.close > cur.open && cur.close > prev.high && curBody >= abs(prev.close - prev.open) * 0.9) ||
-                    (lowerWick >= curRange * 0.40 && cur.close >= (cur.low + curRange * 0.55))
-                if (bullishRejection) return true
             } else {
-                if (c2.close >= c2.open) continue
-                val gap = c1.low - c3.high
-                if (gap < atr * 0.12) continue
+                val bodyHigh = max(c.open, c.close)
+                val uw = (c.high - bodyHigh).coerceAtLeast(0.0)
+                if (uw >= range * 0.34 && uw >= atr * 0.38) {
+                    wicks.add(Triple(i, max(bodyHigh, c.high - atr * 0.85), c.high))
+                }
+            }
+        }
+        if (wicks.size < 2) return false
 
-                val lower = c3.high
-                val upper = c1.low
-                val mid = (lower + upper) / 2.0
+        // Cluster wicks by price proximity
+        val sorted = wicks.sortedBy { (it.second + it.third) * 0.5 }
+        val groups = mutableListOf<MutableList<Triple<Int, Double, Double>>>()
+        for (w in sorted) {
+            val mid = (w.second + w.third) * 0.5
+            val lastGrp = groups.lastOrNull()
+            if (lastGrp == null) {
+                groups.add(mutableListOf(w))
+            } else {
+                val gLow = lastGrp.minOf { it.second }
+                val gHigh = lastGrp.maxOf { it.third }
+                val gMid = (gLow + gHigh) * 0.5
+                if (abs(mid - gMid) <= tol && (max(gHigh, w.third) - min(gLow, w.second)) <= atrCur * 1.65) {
+                    lastGrp.add(w)
+                } else {
+                    groups.add(mutableListOf(w))
+                }
+            }
+        }
 
-                var invalidated = false
-                for (k in (fvgEnd + 1) until barIdx) {
-                    if (closed[k].close > upper) {
+        val curRange = (cur.high - cur.low).coerceAtLeast(1e-9)
+        val curBody = abs(cur.close - cur.open)
+
+        for (grp in groups) {
+            if (grp.size < 2) continue
+            val zLow = grp.minOf { it.second }
+            val zHigh = grp.maxOf { it.third }
+            val zMid = (zLow + zHigh) * 0.5
+            val lastWickIdx = grp.maxOf { it.first }
+
+            // Ensure cluster wasn't decisively broken for 2+ bars before barIdx - 1
+            var breaks = 0
+            var invalidated = false
+            for (k in (lastWickIdx + 1) until (barIdx - 1)) {
+                val cl = closed[k].close
+                val out = if (isBuy) cl < zLow - atrCur * 0.30 else cl > zHigh + atrCur * 0.30
+                if (out) {
+                    breaks++
+                    if (breaks >= 2) {
                         invalidated = true
                         break
                     }
-                }
-                if (invalidated) continue
+                } else breaks = 0
+            }
+            if (invalidated) continue
 
-                val touchedZone = cur.high >= lower && cur.close <= upper
-                if (!touchedZone) continue
-
+            if (isBuy) {
+                val swept = (cur.low <= zHigh + atrCur * 0.12 && cur.low >= zLow - atrCur * 1.15) ||
+                    (prev.low <= zHigh + atrCur * 0.12 && prev.low >= zLow - atrCur * 1.15)
+                if (!swept) continue
+                val lowerWick = min(cur.open, cur.close) - cur.low
+                val bullishReclaim = cur.close > cur.open &&
+                    cur.close >= zLow &&
+                    (lowerWick >= curBody * 0.65 || cur.close >= zMid || cur.close > prev.open || lowerWick >= curRange * 0.34)
+                if (bullishReclaim) return true
+            } else {
+                val swept = (cur.high >= zLow - atrCur * 0.12 && cur.high <= zHigh + atrCur * 1.15) ||
+                    (prev.high >= zLow - atrCur * 0.12 && prev.high <= zHigh + atrCur * 1.15)
+                if (!swept) continue
                 val upperWick = cur.high - max(cur.open, cur.close)
-                val bearishRejection = (cur.close < cur.open && (cur.close <= mid || upperWick >= curBody * 0.55)) ||
-                    (cur.close < cur.open && cur.close < prev.low && curBody >= abs(prev.close - prev.open) * 0.9) ||
-                    (upperWick >= curRange * 0.40 && cur.close <= (cur.high - curRange * 0.55))
-                if (bearishRejection) return true
+                val bearishReject = cur.close < cur.open &&
+                    cur.close <= zHigh &&
+                    (upperWick >= curBody * 0.65 || cur.close <= zMid || cur.close < prev.open || upperWick >= curRange * 0.34)
+                if (bearishReject) return true
             }
         }
         return false

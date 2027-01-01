@@ -56,15 +56,20 @@ import com.example.analysis.TradeBias
 import com.example.backtesting.BacktestConfig
 import com.example.backtesting.BacktestPresetStrategy
 import com.example.backtesting.BacktestReport
+import com.example.backtesting.FourSystemBacktestReport
+import com.example.backtesting.FourSystemBacktestResult
+import com.example.config.AssetClass
 import com.example.config.CryptoPair
 import com.example.config.Timeframe
 import com.example.config.WorkstationSettings
 import com.example.data.local.BacktestRecordEntity
 import com.example.ui.components.DecisionBadge
 import com.example.ui.components.EquityCurveCanvas
+import com.example.ui.components.MultiSystemEquityCurveCanvas
 import com.example.ui.components.ProbabilityBreakdownBar
 import com.example.ui.components.formatCryptoPrice
 import com.example.ui.components.formatSignedPct
+import com.example.ui.components.systemAccentColor
 import com.example.ui.theme.BearishText
 import com.example.ui.theme.BullishText
 import com.example.ui.theme.CautionAmber
@@ -90,24 +95,33 @@ fun BacktestingLabScreen(
     report: BacktestReport?,
     isRunning: Boolean,
     history: List<BacktestRecordEntity>,
+    fourSystemReport: FourSystemBacktestReport? = null,
+    isRunningFourSystem: Boolean = false,
+    onRunFourSystemBacktest: (Int) -> Unit = {},
     onRunBacktest: (BacktestConfig) -> Unit
 ) {
-    val defaultSymbol = remember(bundles, pairs) {
-        bundles.maxByOrNull { it.decision.setupReadinessPct }?.symbol
-            ?: pairs.firstOrNull()?.symbol
+    var assetFilter by remember { mutableStateOf(AssetClass.CRYPTO) }
+    val filteredPairs = remember(pairs, assetFilter) {
+        pairs.filter { it.assetClass == assetFilter }
+    }
+    val defaultSymbol = remember(bundles, filteredPairs) {
+        val allowed = filteredPairs.map { it.symbol }.toSet()
+        bundles.filter { it.symbol in allowed }.maxByOrNull { it.decision.setupReadinessPct }?.symbol
+            ?: filteredPairs.firstOrNull()?.symbol
             ?: "BTCUSDT"
     }
     var selectedSymbol by remember(defaultSymbol) { mutableStateOf(defaultSymbol) }
-    val activeBundle = bundles.firstOrNull { it.symbol == selectedSymbol } ?: bundles.firstOrNull()
+    val activeBundle = bundles.firstOrNull { it.symbol == selectedSymbol } ?: bundles.firstOrNull { it.assetClass == assetFilter }
     val archiveComp = activeBundle?.archiveComparison
 
     var showCustomLab by remember { mutableStateOf(false) }
-    var selectedTimeframe by remember { mutableStateOf(Timeframe.H4) }
-    var selectedStrategy by remember { mutableStateOf(BacktestPresetStrategy.CHOCH_SUPERTREND) }
+    var selectedTimeframe by remember { mutableStateOf(Timeframe.H1) }
+    var selectedStrategy by remember { mutableStateOf(BacktestPresetStrategy.WICK_CLUSTER_BUY) }
     var slAtr by remember { mutableDoubleStateOf(1.5) }
     var tpAtr by remember { mutableDoubleStateOf(2.5) }
     var maxHoldBars by remember { mutableIntStateOf(24) }
     var useWalkForward by remember { mutableStateOf(true) }
+    var useBreakEvenProtection by remember { mutableStateOf(true) }
 
     LazyColumn(
         modifier = Modifier
@@ -116,6 +130,15 @@ fun BacktestingLabScreen(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 0. 1-Year 4-System Crypto Backtest (S1..S4 across all 8 crypto pairs)
+        item {
+            FourSystemOneYearBacktestCard(
+                report = fourSystemReport,
+                isRunning = isRunningFourSystem,
+                onRun = onRunFourSystemBacktest
+            )
+        }
+
         // 1. Live vs 2017–2026 Historical Edge Header + Pair Picker
         item {
             SectionCard {
@@ -148,13 +171,28 @@ fun BacktestingLabScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssetClass.entries.forEach { ac ->
+                        FilterChip(
+                            selected = assetFilter == ac,
+                            onClick = { assetFilter = ac },
+                            label = { Text(ac.label, style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = ElectricCyanDim,
+                                selectedLabelColor = ElectricCyan
+                            )
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    pairs.forEach { p ->
+                    filteredPairs.forEach { p ->
                         val b = bundles.firstOrNull { it.symbol == p.symbol }
                         val readiness = b?.decision?.setupReadinessPct ?: 0
                         FilterChip(
@@ -188,7 +226,7 @@ fun BacktestingLabScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${b.symbol} • ${formatCryptoPrice(b.currentPrice)}",
+                                text = "${b.symbol} • ${formatCryptoPrice(b.currentPrice, isStock = b.assetClass == AssetClass.US_STOCK)}",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = TextPrimary
                             )
@@ -331,7 +369,11 @@ fun BacktestingLabScreen(
             item {
                 SectionCard {
                     Text(
-                        "Indexing multi-year 4H archive or waiting for live 4H candles for $selectedSymbol...",
+                        text = if (assetFilter == AssetClass.US_STOCK) {
+                            "$selectedSymbol uses up to 1 year of Yahoo Finance 1H/4H candles. Open the Custom Strategy Simulator below to backtest Wick Cluster Buy/Sell on $selectedSymbol."
+                        } else {
+                            "Indexing multi-year 4H archive or waiting for live 4H candles for $selectedSymbol..."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = CautionAmber
                     )
@@ -422,6 +464,24 @@ fun BacktestingLabScreen(
                         Switch(checked = useWalkForward, onCheckedChange = { useWalkForward = it })
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Auto Break-Even & Trail Lock (Anti-U-Turn)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        Switch(
+                            checked = useBreakEvenProtection,
+                            onCheckedChange = { useBreakEvenProtection = it },
+                            modifier = Modifier.testTag("toggle_breakeven_switch")
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
@@ -435,7 +495,8 @@ fun BacktestingLabScreen(
                                     maxHoldingBars = maxHoldBars,
                                     feePctPerSide = settings.tradingFeePct,
                                     slippagePctPerSide = settings.slippagePct,
-                                    useWalkForwardSplit = useWalkForward
+                                    useWalkForwardSplit = useWalkForward,
+                                    useBreakEvenProtection = useBreakEvenProtection
                                 )
                             )
                         },
@@ -536,3 +597,223 @@ private fun TrackRecordCard(
         }
     }
 }
+
+@Composable
+private fun FourSystemOneYearBacktestCard(
+    report: FourSystemBacktestReport?,
+    isRunning: Boolean,
+    onRun: (Int) -> Unit
+) {
+    var expandedSystemCode by remember { mutableStateOf<String?>(null) }
+    var selectedDays by remember { mutableIntStateOf(365) }
+    val periodLabel = if (selectedDays == 730) "2-Year" else "1-Year"
+    val dateFmt = remember {
+        SimpleDateFormat("MMM d, yyyy", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+
+    SectionCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "$periodLabel 4-System Crypto Backtest",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                Text(
+                    "Tests S1–S4 causally across your crypto pairs (4H + prior-day 1D bias, fees & 50/50 TP1→BE).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(365 to "1 Year", 730 to "2 Years").forEach { (days, label) ->
+                FilterChip(
+                    selected = selectedDays == days,
+                    onClick = { selectedDays = days },
+                    enabled = !isRunning,
+                    modifier = Modifier.testTag("four_system_range_${days}d"),
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ElectricCyanDim,
+                        selectedLabelColor = ElectricCyan
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(
+            onClick = { onRun(selectedDays) },
+            enabled = !isRunning,
+            colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = ObsidianBg),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("run_four_system_1y_backtest_button")
+        ) {
+            if (isRunning) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = ObsidianBg)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Simulating $periodLabel (Crypto Pairs)...", style = MaterialTheme.typography.labelLarge)
+            } else {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    if (report == null || report.lookbackDays != selectedDays) {
+                        "Run $periodLabel Crypto Backtest (S1–S4)"
+                    } else {
+                        "Re-Run $periodLabel Crypto Backtest"
+                    },
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+
+        if (report != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            if (report.errorMessage != null) {
+                Text(report.errorMessage, style = MaterialTheme.typography.bodySmall, color = CautionAmber)
+            } else {
+                val rangeLabel = "${dateFmt.format(Date(report.startTimestampMs))} – ${dateFmt.format(Date(report.endTimestampMs))}"
+                Text(
+                    "$rangeLabel • ${report.pairsAnalyzed} pairs • ${report.totalBarsScanned} 4H bars",
+                    style = MonoNumberStyle.copy(fontSize = 11.sp),
+                    color = ElectricCyan
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                MultiSystemEquityCurveCanvas(
+                    curvesBySystem = report.results.map { it.system to it.equityCurve }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val sorted = report.results.sortedByDescending { it.netReturnPct }
+                sorted.forEach { res ->
+                    FourSystemResultRow(
+                        res = res,
+                        isExpanded = expandedSystemCode == res.system.code,
+                        onToggle = {
+                            expandedSystemCode = if (expandedSystemCode == res.system.code) null else res.system.code
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                report.notes.forEach { note ->
+                    Text(
+                        "• $note",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FourSystemResultRow(
+    res: FourSystemBacktestResult,
+    isExpanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val accent = systemAccentColor(res.system)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(TerminalPanel)
+            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+            .padding(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "${res.system.shortLabel} • ${res.system.bestTimeframes}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = accent
+                )
+                Text(
+                    "${res.wins}W / ${res.losses}L (${res.tradeCount} trades) • WR ${"%.1f".format(res.winRatePct)}%",
+                    style = MonoNumberStyle.copy(fontSize = 11.sp),
+                    color = TextPrimary
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    formatSignedPct(res.netReturnPct),
+                    style = MonoNumberStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    color = if (res.netReturnPct >= 0.0) BullishText else BearishText
+                )
+                Text(
+                    "PF ${"%.2f".format(res.profitFactor)} • DD -${"%.1f".format(res.maxDrawdownPct)}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Long ${res.longWins}W/${res.longLosses}L • Short ${res.shortWins}W/${res.shortLosses}L • Exp ${formatSignedPct(res.expectancyPct)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextMuted
+            )
+            OutlinedButton(
+                onClick = onToggle,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.testTag("toggle_coin_stats_${res.system.code.lowercase()}")
+            ) {
+                Text(if (isExpanded) "Hide" else "Coins", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        AnimatedVisibility(visible = isExpanded) {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                HorizontalDivider(color = TerminalBorder, thickness = 0.5.dp)
+                Spacer(modifier = Modifier.height(4.dp))
+                res.perCoin.filter { it.tradeCount > 0 }.sortedByDescending { it.netReturnPct }.forEach { c ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            c.symbol.removeSuffix("USDT"),
+                            style = MonoNumberStyle.copy(fontSize = 11.sp),
+                            color = TextPrimary
+                        )
+                        Text(
+                            "${c.wins}W/${c.losses}L (${"%.0f".format(c.winRatePct)}%)",
+                            style = MonoNumberStyle.copy(fontSize = 11.sp),
+                            color = TextSecondary
+                        )
+                        Text(
+                            formatSignedPct(c.netReturnPct),
+                            style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                            color = if (c.netReturnPct >= 0.0) BullishText else BearishText
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

@@ -12,6 +12,8 @@ import com.example.data.local.BundledDatasetSeeder
 import com.example.data.local.QuantDatabase
 import com.example.data.remote.MarketDataRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -36,14 +38,22 @@ class BackgroundSignalWorker(
                 BundledDatasetSeeder.seedIfNeeded(context, db)
             }
 
-            val symbols = settings.allSupportedPairs().map { it.symbol }
-            val refreshResult = withContext(Dispatchers.IO) {
-                marketRepo.refreshLiveMarketData(
-                    symbols = symbols,
-                    baseUrl = settings.exchangeBaseUrl,
-                    exchangeName = settings.exchangeName,
-                    candleLimit = 300
-                )
+            val cryptoSymbols = settings.allCryptoPairs().map { it.symbol }
+            val stockSymbols = settings.allStockPairs().map { it.symbol }
+
+            val (refreshResult, stockRefresh) = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val c = async {
+                        marketRepo.refreshLiveMarketData(
+                            symbols = cryptoSymbols,
+                            baseUrl = settings.exchangeBaseUrl,
+                            exchangeName = settings.exchangeName,
+                            candleLimit = 300
+                        )
+                    }
+                    val st = async { marketRepo.refreshUsStocksData(stockSymbols) }
+                    c.await() to st.await()
+                }
             }
 
             val archiveCache = mutableMapOf<String, Compact4hArchiveIndex>()
@@ -62,8 +72,12 @@ class BackgroundSignalWorker(
             val sentAlerts = SignalNotifier.notifyTradeEvents(context, scanOutput)
 
             val summary = buildString {
-                if (refreshResult.success) {
-                    append("Synced ${refreshResult.exchange}")
+                val sources = listOfNotNull(
+                    if (refreshResult.success) refreshResult.exchange else null,
+                    if (stockRefresh.success) "Yahoo Stocks" else null
+                )
+                if (sources.isNotEmpty()) {
+                    append("Synced ${sources.joinToString(" + ")}")
                 } else {
                     append("Offline fallback")
                 }
@@ -75,7 +89,7 @@ class BackgroundSignalWorker(
             SignalNotifier.recordBackgroundScan(context, nowMs, summary)
             Log.d("BackgroundSignalWorker", summary)
 
-            if (!refreshResult.success && runAttemptCount < 2) {
+            if (!refreshResult.success && !stockRefresh.success && runAttemptCount < 2) {
                 Result.retry()
             } else {
                 Result.success()

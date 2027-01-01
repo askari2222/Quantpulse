@@ -49,8 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.analysis.CoinAnalysisBundle
-import com.example.analysis.FvgDirection
-import com.example.analysis.FvgSetupStatus
+import com.example.analysis.CrtDirection
+import com.example.analysis.CrtSetupStatus
+import com.example.analysis.WickSetupStatus
+import com.example.analysis.WickSignalType
+import com.example.analysis.WickZoneType
+import com.example.config.AssetClass
 import com.example.config.Timeframe
 import com.example.ui.components.CandlestickChartCanvas
 import com.example.ui.components.DecisionBadge
@@ -60,6 +64,7 @@ import com.example.ui.components.TrendChip
 import com.example.ui.components.formatCryptoPrice
 import com.example.ui.components.formatSignedPct
 import com.example.ui.components.formatUtcTimestamp
+import com.example.ui.components.systemAccentColor
 import com.example.ui.theme.BearishText
 import com.example.ui.theme.BullishText
 import com.example.ui.theme.CautionAmber
@@ -94,6 +99,8 @@ fun CoinDetailScreen(
         return
     }
 
+    val isStock = bundle.assetClass == AssetClass.US_STOCK
+
     var selectedTf by remember { mutableStateOf(Timeframe.H1) }
     var showEma20 by remember { mutableStateOf(true) }
     var showEma50 by remember { mutableStateOf(true) }
@@ -102,13 +109,15 @@ fun CoinDetailScreen(
     var showBollinger by remember { mutableStateOf(false) }
     var showZones by remember { mutableStateOf(true) }
     var showTradeLevels by remember { mutableStateOf(true) }
-    var showFvgOverlay by remember { mutableStateOf(true) }
+    var showWickOverlay by remember { mutableStateOf(true) }
+    var showCrtOverlay by remember { mutableStateOf(true) }
 
     val activeSnap = when (selectedTf) {
+        Timeframe.D1 -> bundle.snap1d
         Timeframe.H4 -> bundle.snap4h
         Timeframe.H1 -> bundle.snap1h
         Timeframe.M15 -> bundle.snap15m
-    } ?: bundle.snap1h ?: bundle.snap4h ?: bundle.snap15m
+    } ?: if (selectedTf == Timeframe.D1) null else (bundle.snap1h ?: bundle.snap4h ?: bundle.snap15m)
 
     Scaffold(
         containerColor = ObsidianBg,
@@ -151,7 +160,7 @@ fun CoinDetailScreen(
                     ) {
                         Column {
                             Text(
-                                text = formatCryptoPrice(bundle.currentPrice),
+                                text = formatCryptoPrice(bundle.currentPrice, isStock = isStock),
                                 style = MonoNumberStyle.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
                                 color = TextPrimary
                             )
@@ -171,7 +180,11 @@ fun CoinDetailScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        bundle.snap1d?.let { TrendChip(it.trendDirection, "1D: ") }
                         TrendChip(bundle.mtf.trend4h, "4H: ")
                         TrendChip(bundle.mtf.trend1h, "1H: ")
                         TrendChip(bundle.mtf.trend15m, "15m: ")
@@ -187,10 +200,11 @@ fun CoinDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(Timeframe.H4, Timeframe.H1, Timeframe.M15).forEach { tf ->
+                    listOf(Timeframe.D1, Timeframe.H4, Timeframe.H1, Timeframe.M15).forEach { tf ->
                         FilterChip(
                             selected = selectedTf == tf,
                             onClick = { selectedTf = tf },
+                            modifier = Modifier.testTag("chart_tf_${tf.code.lowercase()}"),
                             label = { Text(tf.code) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = ElectricCyanDim,
@@ -212,7 +226,8 @@ fun CoinDetailScreen(
                     OverlayToggle("BB(20)", showBollinger) { showBollinger = !showBollinger }
                     OverlayToggle("S/R Zones", showZones) { showZones = !showZones }
                     OverlayToggle("Trade Levels", showTradeLevels) { showTradeLevels = !showTradeLevels }
-                    OverlayToggle("4H FVG", showFvgOverlay) { showFvgOverlay = !showFvgOverlay }
+                    OverlayToggle("Wick Clusters", showWickOverlay) { showWickOverlay = !showWickOverlay }
+                    OverlayToggle("CRT Sweep", showCrtOverlay) { showCrtOverlay = !showCrtOverlay }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 if (activeSnap != null) {
@@ -226,13 +241,16 @@ fun CoinDetailScreen(
                         showZones = showZones,
                         riskScenario = bundle.riskScenario,
                         showTradeLevels = showTradeLevels,
-                        fvgSetup = bundle.fvgSetup,
-                        showFvgOverlay = showFvgOverlay
+                        wickSetup = bundle.wickSetup,
+                        showWickOverlay = showWickOverlay,
+                        crtSetup = bundle.crtSetup,
+                        showCrtOverlay = showCrtOverlay,
+                        isStock = isStock
                     )
                 } else {
                     SectionCard {
                         Text(
-                            "No closed candles loaded for ${selectedTf.code}. Tap Sync Live on the Terminal tab to fetch ${selectedTf.code} candles.",
+                            "No closed candles loaded for ${selectedTf.code}. Tap Sync Live / Sync Stocks to fetch ${selectedTf.code} candles.",
                             color = CautionAmber,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -295,8 +313,96 @@ fun CoinDetailScreen(
                 }
             }
 
-            // 3B. 4H FVG Displacement & Continuation Detector (Section 10 Output)
-            bundle.fvgSetup?.let { fvg ->
+            // 3A. 4-System High-Hit-Rate Confluence Matrix
+            if (bundle.systemEvaluations.isNotEmpty()) {
+                item {
+                    SectionCard {
+                        val activeSysCount = bundle.systemEvaluations.count { it.bias != com.example.analysis.TradeBias.WAIT }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "4-System Confluence Matrix",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "$activeSysCount/4 ACTIVE",
+                                style = MonoNumberStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                color = if (activeSysCount > 0) BullishText else TextMuted
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        bundle.systemEvaluations.forEach { eval ->
+                            val sysColor = systemAccentColor(eval.system)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(TerminalPanel)
+                                    .border(0.8.dp, if (eval.bias != com.example.analysis.TradeBias.WAIT) sysColor.copy(alpha = 0.7f) else TerminalBorder, RoundedCornerShape(10.dp))
+                                    .padding(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${eval.system.badgeLabel} • ${eval.system.fullName}",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = sysColor
+                                        )
+                                        Text(
+                                            text = "Est ${eval.system.targetHitRateLabel} • ${eval.system.bestTimeframes} • Score ${eval.scorePct}/100 • R:R ${"%.2f".format(eval.riskRewardRatio)}",
+                                            style = MonoNumberStyle.copy(fontSize = 9.5.sp),
+                                            color = TextMuted
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    DecisionBadge(bias = eval.bias)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                eval.factors.forEach { f ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "${if (f.passed) "✓" else "○"} ${f.label}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (f.passed) BullishText else TextSecondary
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = f.detail,
+                                            style = MonoNumberStyle.copy(fontSize = 9.5.sp),
+                                            color = if (f.passed) TextPrimary else TextMuted,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                eval.dataNote?.let { note ->
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = note,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        color = CautionAmber.copy(alpha = 0.85f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3B. Wick Cluster Zones & Buy/Sell Signals Detector
+            bundle.wickSetup?.let { wick ->
                 item {
                     SectionCard {
                         Row(
@@ -304,53 +410,141 @@ fun CoinDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("4H FVG Displacement Detector", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text("Wick Cluster Zones & Signals", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Text(
-                                text = fvg.status.label,
+                                text = wick.status.code,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = when (fvg.status) {
-                                    FvgSetupStatus.CONFIRMED_CONTINUATION -> BullishText
-                                    FvgSetupStatus.ACTIVE_SETUP, FvgSetupStatus.APPROACHING_FVG -> ElectricCyan
-                                    FvgSetupStatus.FAILED_SETUP -> BearishText
-                                    else -> TextMuted
+                                color = when (wick.status) {
+                                    WickSetupStatus.BUY_SIGNAL -> BullishText
+                                    WickSetupStatus.SELL_SIGNAL -> BearishText
+                                    WickSetupStatus.SWEEPING_ZONE, WickSetupStatus.IN_ZONE, WickSetupStatus.APPROACHING_ZONE -> ElectricCyan
+                                    WickSetupStatus.NO_SETUP -> TextMuted
                                 }
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        if (fvg.status == FvgSetupStatus.NO_SETUP) {
+                        if (wick.activeZone == null && wick.demandZones.isEmpty() && wick.supplyZones.isEmpty()) {
                             Text(
-                                text = fvg.reasonsAgainst.firstOrNull() ?: "No qualifying 4H displacement FVG in recent window.",
+                                text = wick.reasonsAgainst.firstOrNull() ?: "No multi-wick clusters mapped in recent window.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
                         } else {
-                            val dirColor = if (fvg.direction == FvgDirection.BULLISH) BullishText else BearishText
-                            MetricRow("Direction", fvg.direction?.label ?: "--", dirColor)
-                            MetricRow("4H Displacement Candle", formatUtcTimestamp(fvg.displacementTimestampMs))
-                            MetricRow("FVG Formation Time", formatUtcTimestamp(fvg.fvgFormationTimestampMs))
-                            MetricRow("FVG Upper / Lower", "${formatCryptoPrice(fvg.fvgUpperBoundary ?: 0.0)} / ${formatCryptoPrice(fvg.fvgLowerBoundary ?: 0.0)}")
-                            MetricRow("FVG 50% Midpoint", formatCryptoPrice(fvg.fvgMidpoint50 ?: 0.0), ElectricCyan)
-                            MetricRow("FVG Size", "${formatCryptoPrice(fvg.fvgSizePrice ?: 0.0)} (${"%.2f".format(fvg.fvgSizePct ?: 0.0)}%)")
-                            MetricRow("Distance / Retracement", "${"%.2f".format(fvg.currentDistanceFromFvgPct ?: 0.0)}% | ${"%.0f".format(fvg.retracementPct ?: 0.0)}% (${fvg.retracementStage?.label ?: "--"})")
-                            MetricRow("1H Confirmation", fvg.confirmation1h, if (fvg.confirmation1hOk) BullishText else TextSecondary)
-                            MetricRow("15M Confirmation", fvg.confirmation15m, if (fvg.confirmation15mOk) BullishText else TextSecondary)
-                            MetricRow("4H Swing High / Low", "${formatCryptoPrice(fvg.relevantSwingHigh ?: 0.0)} / ${formatCryptoPrice(fvg.relevantSwingLow ?: 0.0)}")
-                            MetricRow("Invalidation / Targets", "${formatCryptoPrice(fvg.invalidationLevel ?: 0.0)} → ${formatCryptoPrice(fvg.target1Price ?: 0.0)} / ${formatCryptoPrice(fvg.target2Price ?: 0.0)}")
-                            MetricRow("Est. R:R / Disp. Score", "${"%.2f".format(fvg.estimatedRiskReward ?: 0.0)}:1 | ${fvg.displacementScore}/100", ElectricCyan)
+                            val sigColor = when (wick.signal) {
+                                WickSignalType.BUY -> BullishText
+                                WickSignalType.SELL -> BearishText
+                                WickSignalType.NONE -> ElectricCyan
+                            }
+                            MetricRow("Signal / Anchor TF", "${wick.signal.label} (${wick.anchorTimeframeCode})", sigColor)
+                            wick.activeZone?.let { az ->
+                                val zCol = if (az.type == WickZoneType.DEMAND) BullishText else BearishText
+                                MetricRow("Active Cluster", "${az.type.label} (${az.wickCount} wicks)", zCol)
+                                MetricRow("Zone Bounds", "${formatCryptoPrice(az.zoneLow, isStock)} – ${formatCryptoPrice(az.zoneHigh, isStock)}")
+                                MetricRow("Cluster Midpoint / RVOL", "${formatCryptoPrice(az.midpoint, isStock)} | ${"%.2f".format(az.avgRelativeVolume)}x", ElectricCyan)
+                                MetricRow("Cluster Strength / HTF", "${az.clusterStrength}/100 | ${if (az.hasHtfConfluence) "4H Confluence" else "1H Local"}")
+                            }
+                            wick.sweepExtremePrice?.let { swp ->
+                                MetricRow("Sweep Extreme", "${formatCryptoPrice(swp, isStock)} (${formatUtcTimestamp(wick.sweepTimestampMs)})", CautionAmber)
+                            }
+                            wick.nearestDemandZone?.let { dz ->
+                                MetricRow("Nearest Demand Shelf", "${formatCryptoPrice(dz.zoneLow, isStock)}–${formatCryptoPrice(dz.zoneHigh, isStock)} (${dz.wickCount}w)", BullishText)
+                            }
+                            wick.nearestSupplyZone?.let { sz ->
+                                MetricRow("Nearest Supply Shelf", "${formatCryptoPrice(sz.zoneLow, isStock)}–${formatCryptoPrice(sz.zoneHigh, isStock)} (${sz.wickCount}w)", BearishText)
+                            }
+                            MetricRow("1H / Anchor Reaction", wick.confirmation1h, if (wick.confirmation1hOk) BullishText else TextSecondary)
+                            MetricRow("15M Trigger", wick.confirmation15m, if (wick.confirmation15mOk) BullishText else TextSecondary)
+                            if (wick.invalidationLevel != null && wick.target1Price != null && wick.target2Price != null) {
+                                MetricRow("Invalidation / TP1 / TP2", "${formatCryptoPrice(wick.invalidationLevel, isStock)} → ${formatCryptoPrice(wick.target1Price, isStock)} / ${formatCryptoPrice(wick.target2Price, isStock)}")
+                                MetricRow("Est. R:R / Confidence", "${"%.2f".format(wick.estimatedRiskReward ?: 0.0)}:1 | ${wick.clusterConfidenceScore}/100", ElectricCyan)
+                            }
 
-                            if (fvg.reasonsSupporting.isNotEmpty()) {
+                            if (wick.reasonsSupporting.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text("Supporting Evidence:", style = MaterialTheme.typography.labelLarge, color = BullishText)
-                                fvg.reasonsSupporting.forEach { r ->
+                                Text("Cluster Evidence:", style = MaterialTheme.typography.labelLarge, color = BullishText)
+                                wick.reasonsSupporting.forEach { r ->
                                     Text("• $r", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                                 }
                             }
-                            if (fvg.reasonsAgainst.isNotEmpty()) {
+                            if (wick.reasonsAgainst.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("Caveats & Risks:", style = MaterialTheme.typography.labelLarge, color = CautionAmber)
-                                fvg.reasonsAgainst.forEach { r ->
+                                Text("Caveats & Guardrails:", style = MaterialTheme.typography.labelLarge, color = CautionAmber)
+                                wick.reasonsAgainst.forEach { r ->
                                     Text("• $r", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3C. CRT Sweep & Setup Highlighter (Candle Range Theory Confluence)
+            bundle.crtSetup?.let { crt ->
+                item {
+                    SectionCard {
+                        val crtColor = when (crt.status) {
+                            CrtSetupStatus.CONFIRMED_BULLISH -> BullishText
+                            CrtSetupStatus.CONFIRMED_BEARISH -> BearishText
+                            CrtSetupStatus.SWEEP_BULLISH, CrtSetupStatus.SWEEP_BEARISH -> ElectricCyan
+                            CrtSetupStatus.INVALIDATED -> CautionAmber
+                            CrtSetupStatus.NO_SETUP -> TextMuted
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("CRT Sweep & Setup Highlighter", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(
+                                text = crt.status.code,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = crtColor
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val wickBull = bundle.wickSetup?.status == WickSetupStatus.BUY_SIGNAL
+                        val wickSell = bundle.wickSetup?.status == WickSetupStatus.SELL_SIGNAL
+                        val isAPlusBull = wickBull && crt.isBullishActiveSweep
+                        val isAPlusBear = wickSell && crt.isBearishActiveSweep
+                        val verdictText = when {
+                            isAPlusBull -> "A+ CONFLUENCE: Demand Wick + Bullish CRT Sweep"
+                            isAPlusBear -> "A+ CONFLUENCE: Supply Wick + Bearish CRT Sweep"
+                            crt.isBullishConfirmed -> "CRT Bullish Sweep + LTF FVG/MSS Confirmed"
+                            crt.isBearishConfirmed -> "CRT Bearish Sweep + LTF FVG/MSS Confirmed"
+                            crt.isBullishActiveSweep || crt.isBearishActiveSweep -> "C2 Sweep Inside Range — Awaiting LTF Confirmation"
+                            else -> "No Active CRT Sweep Confluence"
+                        }
+                        MetricRow("Confluence Verdict", verdictText, if (isAPlusBull || crt.isBullishConfirmed) BullishText else if (isAPlusBear || crt.isBearishConfirmed) BearishText else crtColor)
+                        MetricRow("Anchor TF / Direction", "${crt.anchorTimeframeCode} • ${crt.direction.label}", crtColor)
+                        if (crt.c1Low != null && crt.c1High != null && crt.c1Equilibrium != null) {
+                            MetricRow("C1 Range (Low – High)", "${formatCryptoPrice(crt.c1Low, isStock)} – ${formatCryptoPrice(crt.c1High, isStock)}")
+                            MetricRow("C1 50% Equilibrium / Width", "${formatCryptoPrice(crt.c1Equilibrium, isStock)} (${"%.2f".format(crt.c1RangePct ?: 0.0)}%)", ElectricCyan)
+                        }
+                        if (crt.c2SweepExtreme != null) {
+                            val pen = crt.sweepPenetrationPct?.let { " (${"%.2f".format(it)}%)" }.orEmpty()
+                            MetricRow("C2 Sweep Extreme", "${formatCryptoPrice(crt.c2SweepExtreme, isStock)}$pen", CautionAmber)
+                        }
+                        MetricRow("LTF FVG Check", crt.fvgSummary, if (crt.hasFvgConfirmation) BullishText else TextSecondary)
+                        MetricRow("LTF MSS / CHoCH Check", crt.mssSummary, if (crt.hasMssConfirmation) BullishText else TextSecondary)
+                        if (crt.invalidationLevel != null && crt.target1Equilibrium != null && crt.target2OppositeExtreme != null) {
+                            MetricRow(
+                                "CRT SL / TP1 (Eq) / TP2",
+                                "${formatCryptoPrice(crt.invalidationLevel, isStock)} → ${formatCryptoPrice(crt.target1Equilibrium, isStock)} / ${formatCryptoPrice(crt.target2OppositeExtreme, isStock)}"
+                            )
+                            MetricRow("CRT R:R / Score", "${"%.2f".format(crt.estimatedRiskReward ?: 0.0)}:1 | ${crt.confluenceScore}/100", ElectricCyan)
+                        }
+                        if (crt.reasonsSupporting.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("CRT Evidence:", style = MaterialTheme.typography.labelLarge, color = BullishText)
+                            crt.reasonsSupporting.forEach { r ->
+                                Text("• $r", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            }
+                        }
+                        if (crt.reasonsAgainst.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("CRT Caveats:", style = MaterialTheme.typography.labelLarge, color = CautionAmber)
+                            crt.reasonsAgainst.forEach { r ->
+                                Text("• $r", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             }
                         }
                     }
@@ -450,7 +644,7 @@ fun CoinDetailScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "${formatCryptoPrice(m.targetLowPrice)} – ${formatCryptoPrice(m.targetHighPrice)}",
+                                    text = "${formatCryptoPrice(m.targetLowPrice, isStock)} – ${formatCryptoPrice(m.targetHighPrice, isStock)}",
                                     style = MonoNumberStyle.copy(fontSize = 11.sp),
                                     color = TextSecondary
                                 )
@@ -472,10 +666,10 @@ fun CoinDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         MetricRow("Scenario Context", risk.biasContext.label)
-                        MetricRow("Potential Entry Zone", "${formatCryptoPrice(risk.entryZoneLow)} – ${formatCryptoPrice(risk.entryZoneHigh)}")
-                        MetricRow("Invalidation Level", formatCryptoPrice(risk.invalidationLevel), BearishText)
-                        MetricRow("ATR(14) Stop Reference", "${formatCryptoPrice(risk.atrStopReference)} (ATR ${"%.2f".format(risk.atrPct)}%)")
-                        MetricRow("Target Zones (T1 / T2)", "${formatCryptoPrice(risk.target1Price)} / ${formatCryptoPrice(risk.target2Price)}", BullishText)
+                        MetricRow("Potential Entry Zone", "${formatCryptoPrice(risk.entryZoneLow, isStock)} – ${formatCryptoPrice(risk.entryZoneHigh, isStock)}")
+                        MetricRow("Invalidation Level", formatCryptoPrice(risk.invalidationLevel, isStock), BearishText)
+                        MetricRow("ATR(14) Stop Reference", "${formatCryptoPrice(risk.atrStopReference, isStock)} (ATR ${"%.2f".format(risk.atrPct)}%)")
+                        MetricRow("Target Zones (T1 / T2)", "${formatCryptoPrice(risk.target1Price, isStock)} / ${formatCryptoPrice(risk.target2Price, isStock)}", BullishText)
                         MetricRow("Risk / Reward Ratio", "${"%.2f".format(risk.riskRewardRatio)} : 1", ElectricCyan)
                         MetricRow("Est. Fees + Slippage (RT)", "${"%.2f".format(risk.roundTripCostPct)}%")
                         MetricRow(

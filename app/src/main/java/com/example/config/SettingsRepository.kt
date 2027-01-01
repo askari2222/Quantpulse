@@ -45,8 +45,10 @@ class SettingsRepository(private val context: Context) {
         val EXCHANGE_URL = stringPreferencesKey("exchange_url")
         val EXCHANGE_NAME = stringPreferencesKey("exchange_name")
         val CUSTOM_PAIRS = stringPreferencesKey("custom_pairs")
+        val CUSTOM_STOCKS = stringPreferencesKey("custom_stocks")
         val BG_MONITOR_ENABLED = booleanPreferencesKey("bg_monitor_enabled")
         val BG_INTERVAL_MIN = intPreferencesKey("bg_interval_minutes")
+        val REQUIRE_CRT_CONFLUENCE = booleanPreferencesKey("require_crt_confluence")
     }
 
     val settingsFlow: Flow<WorkstationSettings> = context.settingsDataStore.data.map { prefs ->
@@ -82,8 +84,10 @@ class SettingsRepository(private val context: Context) {
             exchangeBaseUrl = prefs[Keys.EXCHANGE_URL] ?: default.exchangeBaseUrl,
             exchangeName = prefs[Keys.EXCHANGE_NAME] ?: default.exchangeName,
             customPairsCsv = prefs[Keys.CUSTOM_PAIRS] ?: default.customPairsCsv,
+            customStocksCsv = prefs[Keys.CUSTOM_STOCKS] ?: default.customStocksCsv,
             backgroundMonitorEnabled = prefs[Keys.BG_MONITOR_ENABLED] ?: default.backgroundMonitorEnabled,
-            backgroundIntervalMinutes = (prefs[Keys.BG_INTERVAL_MIN] ?: default.backgroundIntervalMinutes).coerceAtLeast(15)
+            backgroundIntervalMinutes = (prefs[Keys.BG_INTERVAL_MIN] ?: default.backgroundIntervalMinutes).coerceAtLeast(15),
+            requireCrtConfluence = prefs[Keys.REQUIRE_CRT_CONFLUENCE] ?: default.requireCrtConfluence
         )
     }
 
@@ -120,8 +124,10 @@ class SettingsRepository(private val context: Context) {
                 exchangeBaseUrl = prefs[Keys.EXCHANGE_URL] ?: "https://api.binance.com/",
                 exchangeName = prefs[Keys.EXCHANGE_NAME] ?: "Binance",
                 customPairsCsv = prefs[Keys.CUSTOM_PAIRS] ?: "",
+                customStocksCsv = prefs[Keys.CUSTOM_STOCKS] ?: "",
                 backgroundMonitorEnabled = prefs[Keys.BG_MONITOR_ENABLED] ?: true,
-                backgroundIntervalMinutes = (prefs[Keys.BG_INTERVAL_MIN] ?: 30).coerceAtLeast(15)
+                backgroundIntervalMinutes = (prefs[Keys.BG_INTERVAL_MIN] ?: 30).coerceAtLeast(15),
+                requireCrtConfluence = prefs[Keys.REQUIRE_CRT_CONFLUENCE] ?: true
             )
             val updated = transform(current)
             prefs[Keys.EMA_FAST] = updated.emaFast
@@ -152,8 +158,10 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.EXCHANGE_URL] = updated.exchangeBaseUrl
             prefs[Keys.EXCHANGE_NAME] = updated.exchangeName
             prefs[Keys.CUSTOM_PAIRS] = updated.customPairsCsv
+            prefs[Keys.CUSTOM_STOCKS] = updated.customStocksCsv
             prefs[Keys.BG_MONITOR_ENABLED] = updated.backgroundMonitorEnabled
             prefs[Keys.BG_INTERVAL_MIN] = updated.backgroundIntervalMinutes.coerceAtLeast(15)
+            prefs[Keys.REQUIRE_CRT_CONFLUENCE] = updated.requireCrtConfluence
         }
     }
 }

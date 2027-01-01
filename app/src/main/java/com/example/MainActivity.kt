@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Dataset
+import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.Icon
@@ -61,13 +61,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ai.configureAppCheck
 import com.example.analysis.SignalTrackStatus
+import com.example.config.AssetClass
 import com.example.notifications.SignalNotifier
 import com.example.ui.screens.BacktestingLabScreen
 import com.example.ui.screens.CoinDetailScreen
 import com.example.ui.screens.DashboardScreen
-import com.example.ui.screens.DatasetManagerScreen
 import com.example.ui.screens.PerformanceTrackerScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StocksScreen
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.ElectricCyanDim
 import com.example.ui.theme.ObsidianBg
@@ -77,8 +78,8 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.viewmodel.WorkstationViewModel
 
 sealed class WorkstationRoute(val route: String, val label: String, val icon: ImageVector) {
-    data object Dashboard : WorkstationRoute("dashboard", "Terminal", Icons.AutoMirrored.Filled.ShowChart)
-    data object Datasets : WorkstationRoute("datasets", "Datasets", Icons.Default.Dataset)
+    data object Dashboard : WorkstationRoute("dashboard", "Crypto", Icons.AutoMirrored.Filled.ShowChart)
+    data object Stocks : WorkstationRoute("stocks", "US Stocks", Icons.Default.CandlestickChart)
     data object Backtest : WorkstationRoute("backtest", "Edge Lab", Icons.Default.Analytics)
     data object Tracker : WorkstationRoute("tracker", "Tracker", Icons.Default.TrackChanges)
     data object Settings : WorkstationRoute("settings", "Settings", Icons.Default.Settings)
@@ -133,8 +134,11 @@ fun QuantPulseWorkstationApp(
     val healthReport by viewModel.healthReport.collectAsStateWithLifecycle()
     val datasetMetas by viewModel.datasetMetas.collectAsStateWithLifecycle()
     val liveStatus by viewModel.liveStatus.collectAsStateWithLifecycle()
+    val stockLiveStatus by viewModel.stockLiveStatus.collectAsStateWithLifecycle()
     val backtestReport by viewModel.backtestReport.collectAsStateWithLifecycle()
     val isBacktesting by viewModel.isBacktesting.collectAsStateWithLifecycle()
+    val fourSystemBacktestReport by viewModel.fourSystemBacktestReport.collectAsStateWithLifecycle()
+    val isRunningFourSystemBacktest by viewModel.isRunningFourSystemBacktest.collectAsStateWithLifecycle()
     val backtestHistory by viewModel.backtestHistory.collectAsStateWithLifecycle()
     val trackedSignals by viewModel.trackedSignals.collectAsStateWithLifecycle()
     val trackerSummary by viewModel.trackerSummary.collectAsStateWithLifecycle()
@@ -220,7 +224,7 @@ fun QuantPulseWorkstationApp(
 
     val topTabs = listOf(
         WorkstationRoute.Dashboard,
-        WorkstationRoute.Datasets,
+        WorkstationRoute.Stocks,
         WorkstationRoute.Backtest,
         WorkstationRoute.Tracker,
         WorkstationRoute.Settings
@@ -294,7 +298,7 @@ fun QuantPulseWorkstationApp(
                     ) {
                         composable(WorkstationRoute.Dashboard.route) {
                             DashboardScreen(
-                                bundles = bundles,
+                                bundles = bundles.filter { it.assetClass == AssetClass.CRYPTO },
                                 liveStatus = liveStatus,
                                 isComputing = isComputing,
                                 alertsEnabled = settings.backgroundMonitorEnabled,
@@ -308,13 +312,16 @@ fun QuantPulseWorkstationApp(
                                 }
                             )
                         }
-                        composable(WorkstationRoute.Datasets.route) {
-                            DatasetManagerScreen(
-                                healthReport = healthReport,
-                                datasetMetas = datasetMetas,
-                                isSeedingBundled = isSeeding,
-                                isRefreshingLive = liveStatus.isRefreshing,
-                                onRefreshLive = { viewModel.refreshLiveMarket() }
+                        composable(WorkstationRoute.Stocks.route) {
+                            StocksScreen(
+                                bundles = bundles.filter { it.assetClass == AssetClass.US_STOCK },
+                                liveStatus = stockLiveStatus,
+                                isComputing = isComputing,
+                                onRefreshStocks = { viewModel.refreshStocksMarket() },
+                                onSelectStock = { symbol ->
+                                    viewModel.clearAiExplanation()
+                                    navController.navigate("coin_detail/$symbol")
+                                }
                             )
                         }
                         composable(WorkstationRoute.Backtest.route) {
@@ -325,6 +332,9 @@ fun QuantPulseWorkstationApp(
                                 report = backtestReport,
                                 isRunning = isBacktesting,
                                 history = backtestHistory,
+                                fourSystemReport = fourSystemBacktestReport,
+                                isRunningFourSystem = isRunningFourSystemBacktest,
+                                onRunFourSystemBacktest = { days -> viewModel.runFourSystemBacktest(days) },
                                 onRunBacktest = { cfg -> viewModel.runBacktest(cfg) }
                             )
                         }
@@ -333,8 +343,8 @@ fun QuantPulseWorkstationApp(
                                 signals = trackedSignals,
                                 summary = trackerSummary,
                                 bundles = bundles,
-                                isRefreshingLive = liveStatus.isRefreshing,
-                                onRefreshLive = { viewModel.refreshLiveMarket() },
+                                isRefreshingLive = liveStatus.isRefreshing || stockLiveStatus.isRefreshing,
+                                onRefreshLive = { viewModel.refreshAllMarkets() },
                                 onTrackSetup = { b -> viewModel.trackSetupManually(b) },
                                 onCloseSignal = { s -> viewModel.closeTrackedSignalAtMarket(s) },
                                 onDeleteSignal = { id -> viewModel.deleteTrackedSignal(id) },
@@ -350,6 +360,11 @@ fun QuantPulseWorkstationApp(
                                 settings = settings,
                                 hasNotificationPermission = hasNotificationPermission,
                                 backgroundScanStatus = backgroundScanStatus,
+                                healthReport = healthReport,
+                                datasetMetas = datasetMetas,
+                                isSeedingBundled = isSeeding,
+                                isRefreshingAll = liveStatus.isRefreshing || stockLiveStatus.isRefreshing,
+                                onRefreshAll = { viewModel.refreshAllMarkets() },
                                 onUpdateSettings = { fn -> viewModel.updateSettings(fn) },
                                 onRequestNotificationPermission = { requestOrOpenNotificationSettings() },
                                 onOpenNotificationSettings = { openAppNotificationSettings() },

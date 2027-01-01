@@ -55,11 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.analysis.CoinAnalysisBundle
-import com.example.analysis.FvgDirection
-import com.example.analysis.FvgSetupStatus
+import com.example.analysis.CrtSetupStatus
 import com.example.analysis.MarketScannerEngine
 import com.example.analysis.ScannerSortBy
 import com.example.analysis.TradeBias
+import com.example.analysis.WickSetupStatus
+import com.example.analysis.WickZoneType
 import com.example.ui.components.DecisionBadge
 import com.example.ui.components.ProbabilityBreakdownBar
 import com.example.ui.components.TrendChip
@@ -155,13 +156,13 @@ fun DashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "QUANTPULSE TERMINAL",
+                                text = "CRYPTO TERMINAL",
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                                 color = ElectricCyan
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Multi-Timeframe Signal Desk",
+                                text = "Crypto Signal Desk",
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = TextPrimary
                             )
@@ -327,7 +328,7 @@ fun DashboardScreen(
                 FilterChip(
                     selected = !scannerMode,
                     onClick = { scannerMode = false },
-                    label = { Text("8-Pair Overview") },
+                    label = { Text("Crypto Overview (${bundles.size})") },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = ElectricCyanDim,
@@ -568,48 +569,115 @@ private fun CoinTerminalCard(
                     )
                 }
             }
-            bundle.fvgSetup?.takeIf {
-                it.status != FvgSetupStatus.NO_SETUP && it.direction != null
-            }?.let { fvg ->
+            bundle.wickSetup?.takeIf {
+                it.status != WickSetupStatus.NO_SETUP && it.activeZone != null
+            }?.let { wick ->
+                val az = wick.activeZone!!
                 Spacer(modifier = Modifier.height(6.dp))
-                val isBullFvg = fvg.direction == FvgDirection.BULLISH
-                val fvgColor = when (fvg.status) {
-                    FvgSetupStatus.CONFIRMED_CONTINUATION -> if (isBullFvg) BullishText else BearishText
-                    FvgSetupStatus.ACTIVE_SETUP, FvgSetupStatus.APPROACHING_FVG -> ElectricCyan
-                    FvgSetupStatus.FORMING -> CautionAmber
-                    FvgSetupStatus.FAILED_SETUP, FvgSetupStatus.NO_SETUP -> TextMuted
+                val isDemand = az.type == WickZoneType.DEMAND
+                val wickColor = when (wick.status) {
+                    WickSetupStatus.BUY_SIGNAL -> BullishText
+                    WickSetupStatus.SELL_SIGNAL -> BearishText
+                    WickSetupStatus.SWEEPING_ZONE, WickSetupStatus.IN_ZONE -> ElectricCyan
+                    WickSetupStatus.APPROACHING_ZONE -> CautionAmber
+                    WickSetupStatus.NO_SETUP -> TextMuted
                 }
-                val dirShort = if (isBullFvg) "BULL" else "BEAR"
-                val retStr = fvg.retracementPct?.let { " ${"%.0f".format(it)}% fill" }.orEmpty()
-                val zoneStr = if (fvg.fvgLowerBoundary != null && fvg.fvgUpperBoundary != null) {
-                    " • ${formatCryptoPrice(fvg.fvgLowerBoundary)}–${formatCryptoPrice(fvg.fvgUpperBoundary)}"
-                } else ""
+                val sideShort = if (isDemand) "DEMAND" else "SUPPLY"
+                val zoneStr = " • ${formatCryptoPrice(az.zoneLow)}–${formatCryptoPrice(az.zoneHigh)}"
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(fvgColor.copy(alpha = 0.12f))
-                        .border(0.7.dp, fvgColor.copy(alpha = 0.38f), RoundedCornerShape(8.dp))
+                        .background(wickColor.copy(alpha = 0.12f))
+                        .border(0.7.dp, wickColor.copy(alpha = 0.38f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "4H FVG $dirShort • ${fvg.status.code}$retStr",
+                        text = "WICK $sideShort (${az.wickCount}w) • ${wick.status.code}",
                         style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        color = fvgColor,
+                        color = wickColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    if (zoneStr.isNotEmpty()) {
-                        Text(
-                            text = zoneStr,
-                            style = MonoNumberStyle.copy(fontSize = 10.sp),
-                            color = TextSecondary,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = zoneStr,
+                        style = MonoNumberStyle.copy(fontSize = 10.sp),
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+            bundle.crtSetup?.takeIf {
+                it.isBullishActiveSweep || it.isBearishActiveSweep
+            }?.let { crt ->
+                Spacer(modifier = Modifier.height(4.dp))
+                val crtColor = when (crt.status) {
+                    CrtSetupStatus.CONFIRMED_BULLISH -> BullishText
+                    CrtSetupStatus.CONFIRMED_BEARISH -> BearishText
+                    else -> ElectricCyan
+                }
+                val ltfTags = listOfNotNull(
+                    "FVG".takeIf { crt.hasFvgConfirmation },
+                    "MSS".takeIf { crt.hasMssConfirmation }
+                ).joinToString("+").ifEmpty { "AWAIT LTF" }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(crtColor.copy(alpha = 0.11f))
+                        .border(0.7.dp, crtColor.copy(alpha = 0.36f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "CRT ${crt.anchorTimeframeCode} • ${crt.status.code}",
+                        style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = crtColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = ltfTags,
+                        style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+            val activeSys = bundle.systemEvaluations.filter { it.bias != TradeBias.WAIT }
+            if (activeSys.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                val tags = activeSys.joinToString(" • ") { ev ->
+                    val arrow = if (ev.bias == TradeBias.LONG_BIAS) "↑" else "↓"
+                    "${ev.system.shortLabel.substringBefore(" ")}$arrow"
+                }
+                val isBullMaj = activeSys.count { it.bias == TradeBias.LONG_BIAS } >= activeSys.count { it.bias == TradeBias.SHORT_BIAS }
+                val badgeCol = if (isBullMaj) BullishText else BearishText
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(badgeCol.copy(alpha = 0.12f))
+                        .border(0.7.dp, badgeCol.copy(alpha = 0.40f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${activeSys.size}/4 SYS ACTIVE",
+                        style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = badgeCol
+                    )
+                    Text(
+                        text = tags,
+                        style = MonoNumberStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary
+                    )
                 }
             }
         } else {

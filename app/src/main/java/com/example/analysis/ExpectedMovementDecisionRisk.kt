@@ -1,5 +1,6 @@
 package com.example.analysis
 
+import com.example.config.AssetClass
 import com.example.config.WorkstationSettings
 import com.example.data.model.LiveTickerSnapshot
 import com.example.data.model.PairDataReadiness
@@ -73,7 +74,11 @@ data class CoinAnalysisBundle(
     val riskScenario: RiskScenario?,
     val healthRow: PairHealthRow?,
     val archiveComparison: LiveArchiveComparison? = null,
-    val fvgSetup: FvgDisplacementSetup? = null
+    val wickSetup: WickClusterAnalysis? = null,
+    val crtSetup: CrtSweepAnalysis? = null,
+    val assetClass: AssetClass = AssetClass.CRYPTO,
+    val systemEvaluations: List<SystemSignalEvaluation> = emptyList(),
+    val snap1d: TimeframeIndicatorSnapshot? = null
 )
 
 object ExpectedMovementEngine {
@@ -119,7 +124,8 @@ object DecisionEngine {
         risk: RiskScenario?,
         healthRow: PairHealthRow?,
         settings: WorkstationSettings,
-        fvgSetup: FvgDisplacementSetup? = null
+        wickSetup: WickClusterAnalysis? = null,
+        crtSetup: CrtSweepAnalysis? = null
     ): DecisionResult {
         val reasonsFor = mutableListOf<String>()
         val reasonsAgainst = mutableListOf<String>()
@@ -172,34 +178,66 @@ object DecisionEngine {
             reasonsAgainst.add("Expected move (${"%.2f".format(expectedAbsMove)}%) is small relative to fees + slippage (${"%.2f".format(roundTripCostPct)}%).")
         }
 
+        val nearOverheadSupply = wickSetup?.nearestSupplyZone?.let { sz ->
+            sz.zoneLow >= currentPrice && ((sz.zoneLow - currentPrice) / currentPrice) * 100.0 < 0.85
+        } == true
+        val nearBelowDemand = wickSetup?.nearestDemandZone?.let { dz ->
+            dz.zoneHigh <= currentPrice && ((currentPrice - dz.zoneHigh) / currentPrice) * 100.0 < 0.85
+        } == true
+
         val longCandidate = pUp >= settings.minDirectionalProbabilityPct &&
             pUp > pDown + settings.minProbabilityEdgePct &&
             (mtf.trend4h == TrendDirection.BULLISH || mtf.trend4h == null && mtf.trend1h == TrendDirection.BULLISH) &&
             (mtf.trend1h == TrendDirection.BULLISH || mtf.trend1h == null) &&
-            !mtf.hasMajorConflict
+            !mtf.hasMajorConflict &&
+            !nearOverheadSupply
 
         val shortCandidate = pDown >= settings.minDirectionalProbabilityPct &&
             pDown > pUp + settings.minProbabilityEdgePct &&
             (mtf.trend4h == TrendDirection.BEARISH || mtf.trend4h == null && mtf.trend1h == TrendDirection.BEARISH) &&
             (mtf.trend1h == TrendDirection.BEARISH || mtf.trend1h == null) &&
-            !mtf.hasMajorConflict
+            !mtf.hasMajorConflict &&
+            !nearBelowDemand
 
         val rrOk = (risk?.riskRewardRatio ?: 0.0) >= settings.minRiskRewardRatio
 
-        val fvgBullTrigger = fvgSetup?.status == FvgSetupStatus.CONFIRMED_CONTINUATION &&
-            fvgSetup.direction == FvgDirection.BULLISH &&
-            pUp >= pDown + 4.0 &&
-            (fvgSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio
+        // Primary TGN Wick Cluster Zones + Buy/Sell Signal triggers (Sweep & Reclaim / Rejection)
+        val wickBuyTrigger = wickSetup?.status == WickSetupStatus.BUY_SIGNAL &&
+            (wickSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio &&
+            pDown <= pUp + 18.0
 
-        val fvgBearTrigger = fvgSetup?.status == FvgSetupStatus.CONFIRMED_CONTINUATION &&
-            fvgSetup.direction == FvgDirection.BEARISH &&
-            pDown >= pUp + 4.0 &&
-            (fvgSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio
+        val wickSellTrigger = wickSetup?.status == WickSetupStatus.SELL_SIGNAL &&
+            (wickSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio &&
+            pUp <= pDown + 18.0
+
+        // Candle Range Theory (CRT) Sweep & Setup Highlighter confluence signals
+        val crtBullActive = crtSetup?.isBullishActiveSweep == true
+        val crtBearActive = crtSetup?.isBearishActiveSweep == true
+        val crtBullConfirmed = crtSetup?.isBullishConfirmed == true &&
+            (crtSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio
+        val crtBearConfirmed = crtSetup?.isBearishConfirmed == true &&
+            (crtSetup.estimatedRiskReward ?: 0.0) >= settings.minRiskRewardRatio
+
+        // High-conviction confluence: fewer trades, requiring CRT agreement when enabled
+        val aPlusLong = (wickBuyTrigger && crtBullActive) ||
+            (crtBullConfirmed && (mtf.trend1h == TrendDirection.BULLISH || longCandidate) && !nearOverheadSupply)
+        val aPlusShort = (wickSellTrigger && crtBearActive) ||
+            (crtBearConfirmed && (mtf.trend1h == TrendDirection.BEARISH || shortCandidate) && !nearBelowDemand)
+
+        val blockedWickBuyByCrt = settings.requireCrtConfluence && wickBuyTrigger && !crtBullActive
+        val blockedWickSellByCrt = settings.requireCrtConfluence && wickSellTrigger && !crtBearActive
 
         val finalBias = when {
             dataPoor || atrPct > settings.maxAcceptableVolatilityPct -> TradeBias.WAIT
-            (longCandidate && rrOk && (mtf.trend15m == TrendDirection.BULLISH || mtf.trend15m == null)) || fvgBullTrigger -> TradeBias.LONG_BIAS
-            (shortCandidate && rrOk && (mtf.trend15m == TrendDirection.BEARISH || mtf.trend15m == null)) || fvgBearTrigger -> TradeBias.SHORT_BIAS
+            settings.requireCrtConfluence -> when {
+                aPlusLong && !nearOverheadSupply -> TradeBias.LONG_BIAS
+                aPlusShort && !nearBelowDemand -> TradeBias.SHORT_BIAS
+                else -> TradeBias.WAIT
+            }
+            wickBuyTrigger -> TradeBias.LONG_BIAS
+            wickSellTrigger -> TradeBias.SHORT_BIAS
+            longCandidate && rrOk && (mtf.trend15m == TrendDirection.BULLISH || mtf.trend15m == null) -> TradeBias.LONG_BIAS
+            shortCandidate && rrOk && (mtf.trend15m == TrendDirection.BEARISH || mtf.trend15m == null) -> TradeBias.SHORT_BIAS
             else -> TradeBias.WAIT
         }
 
@@ -221,46 +259,102 @@ object DecisionEngine {
             reasonsFor.add("4H market structure shows bearish LH/LL progression.")
         }
 
-        if (finalBias == TradeBias.WAIT) {
-            if (mtf.entryPullbackOpportunity) {
-                confirmations.add("Wait for 15m candle close to realign with 4H/1H (${mtf.overallDirection.label}).")
-            } else {
-                confirmations.add("Wait for directional probability >= ${settings.minDirectionalProbabilityPct}% with >= ${settings.minProbabilityEdgePct}% edge and 4H/1H/15m alignment.")
-            }
-            if (!rrOk) {
-                confirmations.add("Wait for pullback to improve hypothetical R:R above ${settings.minRiskRewardRatio}:1.")
-            }
-        } else if (finalBias == TradeBias.LONG_BIAS) {
-            confirmations.add("4H, 1H, and 15m aligned bullish with positive R:R (${"%.2f".format(risk?.riskRewardRatio ?: 0.0)}).")
-            risk?.let {
-                invalidations.add("1H or 4H close below invalidation level ${formatPrice(it.invalidationLevel)}.")
-            }
-            invalidations.add("Bearish CHoCH on 1H or 15m Supertrend flip to red.")
-        } else {
-            confirmations.add("4H, 1H, and 15m aligned bearish with positive R:R (${"%.2f".format(risk?.riskRewardRatio ?: 0.0)}).")
-            risk?.let {
-                invalidations.add("1H or 4H close above invalidation level ${formatPrice(it.invalidationLevel)}.")
-            }
-            invalidations.add("Bullish CHoCH on 1H or 15m Supertrend flip to green.")
+        if (nearOverheadSupply && finalBias == TradeBias.WAIT) {
+            reasonsAgainst.add("Guardrail: Price is pressing directly under a Supply Wick Cluster (< 0.85% overhead).")
+        }
+        if (nearBelowDemand && finalBias == TradeBias.WAIT) {
+            reasonsAgainst.add("Guardrail: Price is sitting right above a Demand Wick Cluster (< 0.85% below) — avoid shorting the floor.")
         }
 
-        if (fvgSetup != null && fvgSetup.status != FvgSetupStatus.NO_SETUP && fvgSetup.status != FvgSetupStatus.FAILED_SETUP) {
-            val dirText = fvgSetup.direction?.label ?: ""
-            val stageText = fvgSetup.retracementStage?.label ?: ""
-            when (fvgSetup.status) {
-                FvgSetupStatus.CONFIRMED_CONTINUATION -> {
-                    reasonsFor.add("4H $dirText FVG continuation confirmed ($stageText; 15M: ${fvgSetup.confirmation15m}).")
+        if (blockedWickBuyByCrt) {
+            reasonsAgainst.add("CRT Confluence Filter: Wick BUY held at WAIT — awaiting bullish CRT C2 sweep/reclaim inside range.")
+        }
+        if (blockedWickSellByCrt) {
+            reasonsAgainst.add("CRT Confluence Filter: Wick SELL held at WAIT — awaiting bearish CRT C2 sweep/rejection inside range.")
+        }
+
+        if (finalBias == TradeBias.WAIT) {
+            when {
+                blockedWickBuyByCrt ->
+                    confirmations.add(0, "Wick BUY ready — awaiting bullish CRT Sweep (C2 close back inside C1 range) for A+ confluence.")
+                blockedWickSellByCrt ->
+                    confirmations.add(0, "Wick SELL ready — awaiting bearish CRT Sweep (C2 close back inside C1 range) for A+ confluence.")
+                crtSetup?.status == CrtSetupStatus.SWEEP_BULLISH ->
+                    confirmations.add(0, "Bullish ${crtSetup.anchorTimeframeCode} CRT sweep spotted — await LTF FVG/MSS or Demand Wick reclaim.")
+                crtSetup?.status == CrtSetupStatus.SWEEP_BEARISH ->
+                    confirmations.add(0, "Bearish ${crtSetup.anchorTimeframeCode} CRT sweep spotted — await LTF FVG/MSS or Supply Wick reject.")
+                wickSetup?.status == WickSetupStatus.SWEEPING_ZONE -> {
+                    val dirWord = if (wickSetup.activeZone?.type == WickZoneType.DEMAND) "bullish reclaim" else "bearish rejection"
+                    confirmations.add(0, "Liquidity sweep in progress — wait for $dirWord candle close inside/past cluster.")
                 }
-                FvgSetupStatus.ACTIVE_SETUP -> {
-                    reasonsFor.add("Price inside 4H $dirText FVG ($stageText, ${"%.0f".format(fvgSetup.retracementPct ?: 0.0)}% mitigated).")
-                    if (finalBias == TradeBias.WAIT) {
-                        confirmations.add(0, "4H $dirText FVG active ($stageText) — awaiting 15M rejection close.")
-                    }
+                wickSetup?.status == WickSetupStatus.IN_ZONE -> {
+                    confirmations.add(0, "Testing ${wickSetup.activeZone?.type?.label?.lowercase() ?: "wick cluster"} — await 15M/1H sweep & reclaim.")
                 }
-                FvgSetupStatus.APPROACHING_FVG -> {
-                    reasonsFor.add("Approaching 4H $dirText FVG (${"%.2f".format(abs(fvgSetup.currentDistanceFromFvgPct ?: 0.0))}% away).")
+                else -> {
+                    val filterLabel = if (settings.requireCrtConfluence) "Wick Cluster + CRT Sweep confluence" else "Wick Cluster sweep + reclaim"
+                    confirmations.add("Wait for $filterLabel trigger (fewer, higher-quality setups).")
                 }
-                else -> {}
+            }
+            if (!rrOk) {
+                confirmations.add("Wait for pullback into cluster to improve hypothetical R:R above ${settings.minRiskRewardRatio}:1.")
+            }
+        } else if (finalBias == TradeBias.LONG_BIAS) {
+            val triggerSource = when {
+                wickBuyTrigger && crtBullActive -> "A+ CONFLUENCE (Wick Cluster BUY + ${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep)"
+                crtBullConfirmed -> "${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep BUY (FVG/MSS + MTF)"
+                wickBuyTrigger -> "Wick Cluster BUY (Sweep & Reclaim)"
+                else -> "4H/1H/15m Bullish Alignment"
+            }
+            confirmations.add("$triggerSource confirmed with R:R ${"%.2f".format(risk?.riskRewardRatio ?: 0.0)}:1.")
+            risk?.let {
+                invalidations.add("Close below sweep/cluster invalidation ${formatPrice(it.invalidationLevel)}.")
+            }
+            invalidations.add("Close below C2 CRT sweep extreme or bearish 15M/1H CHoCH.")
+        } else {
+            val triggerSource = when {
+                wickSellTrigger && crtBearActive -> "A+ CONFLUENCE (Wick Cluster SELL + ${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep)"
+                crtBearConfirmed -> "${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep SELL (FVG/MSS + MTF)"
+                wickSellTrigger -> "Wick Cluster SELL (Sweep & Reject)"
+                else -> "4H/1H/15m Bearish Alignment"
+            }
+            confirmations.add("$triggerSource confirmed with R:R ${"%.2f".format(risk?.riskRewardRatio ?: 0.0)}:1.")
+            risk?.let {
+                invalidations.add("Close above sweep/cluster invalidation ${formatPrice(it.invalidationLevel)}.")
+            }
+            invalidations.add("Close above C2 CRT sweep extreme or bullish 15M/1H CHoCH.")
+        }
+
+        if (crtSetup != null && crtSetup.status != CrtSetupStatus.NO_SETUP) {
+            when (crtSetup.status) {
+                CrtSetupStatus.CONFIRMED_BULLISH ->
+                    reasonsFor.add("CRT ${crtSetup.anchorTimeframeCode} Bullish Sweep confirmed (${listOfNotNull("FVG".takeIf { crtSetup.hasFvgConfirmation }, "MSS".takeIf { crtSetup.hasMssConfirmation }).joinToString(" + ")}).")
+                CrtSetupStatus.CONFIRMED_BEARISH ->
+                    reasonsFor.add("CRT ${crtSetup.anchorTimeframeCode} Bearish Sweep confirmed (${listOfNotNull("FVG".takeIf { crtSetup.hasFvgConfirmation }, "MSS".takeIf { crtSetup.hasMssConfirmation }).joinToString(" + ")}).")
+                CrtSetupStatus.SWEEP_BULLISH ->
+                    reasonsFor.add("CRT ${crtSetup.anchorTimeframeCode} C2 swept C1 Low & closed inside range (awaiting LTF trigger).")
+                CrtSetupStatus.SWEEP_BEARISH ->
+                    reasonsFor.add("CRT ${crtSetup.anchorTimeframeCode} C2 swept C1 High & closed inside range (awaiting LTF trigger).")
+                CrtSetupStatus.INVALIDATED ->
+                    reasonsAgainst.add("Recent ${crtSetup.anchorTimeframeCode} candle broke outside C1 range (CRT invalidated).")
+                CrtSetupStatus.NO_SETUP -> {}
+            }
+        }
+
+        if (wickSetup != null && wickSetup.status != WickSetupStatus.NO_SETUP) {
+            val zType = wickSetup.activeZone?.type?.label ?: "Wick Cluster"
+            val wCount = wickSetup.activeZone?.wickCount ?: 0
+            when (wickSetup.status) {
+                WickSetupStatus.BUY_SIGNAL ->
+                    reasonsFor.add("Wick Cluster BUY: $wCount-wick Demand sweep & reclaim (${wickSetup.confirmation15m}).")
+                WickSetupStatus.SELL_SIGNAL ->
+                    reasonsFor.add("Wick Cluster SELL: $wCount-wick Supply sweep & rejection (${wickSetup.confirmation15m}).")
+                WickSetupStatus.SWEEPING_ZONE ->
+                    reasonsFor.add("Sweeping $zType ($wCount wicks) — watching for reclaim close.")
+                WickSetupStatus.IN_ZONE ->
+                    reasonsFor.add("Testing $zType ($wCount wicks, strength ${wickSetup.activeZone?.clusterStrength ?: 0}/100).")
+                WickSetupStatus.APPROACHING_ZONE ->
+                    reasonsFor.add("Approaching $zType (${"%.2f".format(abs(wickSetup.distanceToActiveZonePct ?: 0.0))}% away).")
+                WickSetupStatus.NO_SETUP -> {}
             }
         }
 
@@ -271,9 +365,9 @@ object DecisionEngine {
         }
 
         val leanDir = when {
-            fvgSetup?.direction == FvgDirection.BULLISH && fvgSetup.status in setOf(FvgSetupStatus.ACTIVE_SETUP, FvgSetupStatus.CONFIRMED_CONTINUATION, FvgSetupStatus.APPROACHING_FVG) ->
+            wickSetup?.activeZone?.type == WickZoneType.DEMAND && wickSetup.status != WickSetupStatus.NO_SETUP ->
                 TrendDirection.BULLISH
-            fvgSetup?.direction == FvgDirection.BEARISH && fvgSetup.status in setOf(FvgSetupStatus.ACTIVE_SETUP, FvgSetupStatus.CONFIRMED_CONTINUATION, FvgSetupStatus.APPROACHING_FVG) ->
+            wickSetup?.activeZone?.type == WickZoneType.SUPPLY && wickSetup.status != WickSetupStatus.NO_SETUP ->
                 TrendDirection.BEARISH
             mtf.overallDirection == TrendDirection.BULLISH -> TrendDirection.BULLISH
             mtf.overallDirection == TrendDirection.BEARISH -> TrendDirection.BEARISH
@@ -285,16 +379,16 @@ object DecisionEngine {
         val missingTriggers = mutableListOf<String>()
         var readinessScore = 0
         if (!dataPoor) {
-            if (mtf.trend4h == leanDir) readinessScore += 20 else missingTriggers.add("4H ${leanDir.label}")
-            if (mtf.trend1h == leanDir) readinessScore += 20 else missingTriggers.add("1H ${leanDir.label}")
-            if (mtf.trend15m == leanDir) readinessScore += 20 else missingTriggers.add("15m ${leanDir.label}")
+            if (mtf.trend4h == leanDir) readinessScore += 18 else missingTriggers.add("4H ${leanDir.label}")
+            if (mtf.trend1h == leanDir) readinessScore += 18 else missingTriggers.add("1H ${leanDir.label}")
+            if (mtf.trend15m == leanDir) readinessScore += 14 else missingTriggers.add("15m ${leanDir.label}")
 
             val dirProb = if (leanDir == TrendDirection.BULLISH) pUp else pDown
             val probRatio = (dirProb / settings.minDirectionalProbabilityPct.coerceAtLeast(1.0)).coerceIn(0.0, 1.0)
             val edgeRatio = (probEdge / settings.minProbabilityEdgePct.coerceAtLeast(1.0)).coerceIn(0.0, 1.0)
-            readinessScore += ((probRatio * 0.5 + edgeRatio * 0.5) * 25.0).toInt()
+            readinessScore += ((probRatio * 0.5 + edgeRatio * 0.5) * 20.0).toInt()
             if (dirProb < settings.minDirectionalProbabilityPct || probEdge < settings.minProbabilityEdgePct) {
-                missingTriggers.add("Prob edge ≥ ${"%.0f".format(settings.minProbabilityEdgePct)}%")
+                missingTriggers.add("Wick Sweep Reclaim or Prob ≥ ${"%.0f".format(settings.minDirectionalProbabilityPct)}%")
             }
 
             if (rrOk && atrPct <= settings.maxAcceptableVolatilityPct) {
@@ -303,25 +397,57 @@ object DecisionEngine {
                 if (!rrOk) missingTriggers.add("R:R ≥ ${"%.1f".format(settings.minRiskRewardRatio)}:1")
                 if (atrPct > settings.maxAcceptableVolatilityPct) missingTriggers.add("ATR ≤ ${settings.maxAcceptableVolatilityPct}%")
             }
-            // Boost readiness for active / approaching 4H FVG setups
-            when (fvgSetup?.status) {
-                FvgSetupStatus.ACTIVE_SETUP -> readinessScore = max(readinessScore, 84)
-                FvgSetupStatus.APPROACHING_FVG -> readinessScore = max(readinessScore, 72)
+            when (wickSetup?.status) {
+                WickSetupStatus.SWEEPING_ZONE -> readinessScore = max(readinessScore, 86)
+                WickSetupStatus.IN_ZONE -> readinessScore = max(readinessScore, 78)
+                WickSetupStatus.APPROACHING_ZONE -> readinessScore = max(readinessScore, 68)
                 else -> {}
+            }
+            if (crtBullActive || crtBearActive) {
+                readinessScore = max(readinessScore, if (crtBullConfirmed || crtBearConfirmed) 90 else 82)
+            }
+            if (blockedWickBuyByCrt || blockedWickSellByCrt) {
+                readinessScore = max(readinessScore, 88)
             }
         }
         val finalReadiness = if (finalBias != TradeBias.WAIT) 100 else readinessScore.coerceIn(5, 95)
         val triggerText = when {
-            finalBias != TradeBias.WAIT && (fvgBullTrigger || fvgBearTrigger) ->
-                "ACTIVE SIGNAL • 4H FVG ${finalBias.label} (LTF Rejection Confirmed)"
+            finalBias == TradeBias.LONG_BIAS && wickBuyTrigger && crtBullActive ->
+                "A+ CONFLUENCE BUY • Wick Cluster + ${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep"
+            finalBias == TradeBias.SHORT_BIAS && wickSellTrigger && crtBearActive ->
+                "A+ CONFLUENCE SELL • Wick Cluster + ${crtSetup?.anchorTimeframeCode ?: "HTF"} CRT Sweep"
+            finalBias == TradeBias.LONG_BIAS && crtBullConfirmed ->
+                "CRT SWEEP BUY • ${crtSetup?.anchorTimeframeCode ?: "HTF"} Sweep + FVG/MSS"
+            finalBias == TradeBias.SHORT_BIAS && crtBearConfirmed ->
+                "CRT SWEEP SELL • ${crtSetup?.anchorTimeframeCode ?: "HTF"} Sweep + FVG/MSS"
+            finalBias != TradeBias.WAIT && wickBuyTrigger ->
+                "BUY SIGNAL • Demand Wick Cluster Sweep & Reclaim"
+            finalBias != TradeBias.WAIT && wickSellTrigger ->
+                "SELL SIGNAL • Supply Wick Cluster Sweep & Reject"
             finalBias != TradeBias.WAIT ->
-                "ACTIVE SIGNAL • ${finalBias.label} (4H/1H/15m aligned)"
-            fvgSetup?.status == FvgSetupStatus.ACTIVE_SETUP ->
-                "4H FVG Active (${fvgSetup.retracementStage?.label}) — awaiting 15M rejection"
-            fvgSetup?.status == FvgSetupStatus.APPROACHING_FVG ->
-                "Approaching 4H ${fvgSetup.direction?.label ?: ""} FVG (${"%.1f".format(abs(fvgSetup.currentDistanceFromFvgPct ?: 0.0))}% away)"
+                "ACTIVE SIGNAL • ${finalBias.label} (MTF + Cluster Clear)"
+            blockedWickBuyByCrt ->
+                "Wick BUY filtered — awaiting bullish CRT Sweep confluence"
+            blockedWickSellByCrt ->
+                "Wick SELL filtered — awaiting bearish CRT Sweep confluence"
+            crtSetup?.status == CrtSetupStatus.SWEEP_BULLISH ->
+                "${crtSetup.anchorTimeframeCode} Bullish CRT Sweep — awaiting LTF FVG/MSS"
+            crtSetup?.status == CrtSetupStatus.SWEEP_BEARISH ->
+                "${crtSetup.anchorTimeframeCode} Bearish CRT Sweep — awaiting LTF FVG/MSS"
+            wickSetup?.status == WickSetupStatus.SWEEPING_ZONE -> {
+                val side = if (wickSetup.activeZone?.type == WickZoneType.DEMAND) "Demand" else "Supply"
+                "Sweeping $side Wick Cluster — awaiting reclaim close"
+            }
+            wickSetup?.status == WickSetupStatus.IN_ZONE -> {
+                val side = if (wickSetup.activeZone?.type == WickZoneType.DEMAND) "Demand" else "Supply"
+                "Testing $side Wick Cluster (${wickSetup.activeZone?.wickCount ?: 0} wicks)"
+            }
+            wickSetup?.status == WickSetupStatus.APPROACHING_ZONE -> {
+                val side = if (wickSetup.activeZone?.type == WickZoneType.DEMAND) "Demand" else "Supply"
+                "Near $side Wick Cluster (${"%.1f".format(abs(wickSetup.distanceToActiveZonePct ?: 0.0))}% away)"
+            }
             missingTriggers.isEmpty() ->
-                "Near trigger — awaiting candle close confirmation"
+                "Scanning clusters & CRT — awaiting sweep confluence"
             else ->
                 "Needs: ${missingTriggers.take(2).joinToString(" + ")}"
         }
@@ -354,23 +480,39 @@ object RiskAnalysisEngine {
         mtf: MtfAlignmentResult,
         probSuite: ProbabilitySuiteResult,
         settings: WorkstationSettings,
-        fvgSetup: FvgDisplacementSetup? = null
+        wickSetup: WickClusterAnalysis? = null,
+        crtSetup: CrtSweepAnalysis? = null
     ): RiskScenario? {
         if (currentPrice <= 0.0 || anchor == null) return null
         val atr = anchor.currentAtr.coerceIn(currentPrice * 0.004, currentPrice * 0.045)
         val atrPct = (atr / currentPrice) * 100.0
         val forecast = probSuite.primary24h ?: probSuite.primary4h
 
-        val useFvgAnchor = fvgSetup != null &&
-            (fvgSetup.status == FvgSetupStatus.CONFIRMED_CONTINUATION || fvgSetup.status == FvgSetupStatus.ACTIVE_SETUP) &&
-            fvgSetup.invalidationLevel != null &&
-            fvgSetup.target1Price != null &&
-            fvgSetup.target2Price != null &&
-            (fvgSetup.estimatedRiskReward ?: 0.0) >= 1.2
+        val useWickAnchor = wickSetup != null &&
+            wickSetup.status in setOf(
+                WickSetupStatus.BUY_SIGNAL,
+                WickSetupStatus.SELL_SIGNAL,
+                WickSetupStatus.SWEEPING_ZONE,
+                WickSetupStatus.IN_ZONE
+            ) &&
+            wickSetup.invalidationLevel != null &&
+            wickSetup.target1Price != null &&
+            wickSetup.target2Price != null &&
+            (wickSetup.estimatedRiskReward ?: 0.0) >= 1.2
+
+        val useCrtAnchor = !useWickAnchor &&
+            crtSetup != null &&
+            (crtSetup.isBullishConfirmed || crtSetup.isBearishConfirmed) &&
+            crtSetup.invalidationLevel != null &&
+            crtSetup.target1Equilibrium != null &&
+            crtSetup.target2OppositeExtreme != null &&
+            (crtSetup.estimatedRiskReward ?: 0.0) >= 1.2
 
         val directionContext = when {
-            useFvgAnchor && fvgSetup?.direction == FvgDirection.BULLISH -> TradeBias.LONG_BIAS
-            useFvgAnchor && fvgSetup?.direction == FvgDirection.BEARISH -> TradeBias.SHORT_BIAS
+            useWickAnchor && wickSetup?.activeZone?.type == WickZoneType.DEMAND -> TradeBias.LONG_BIAS
+            useWickAnchor && wickSetup?.activeZone?.type == WickZoneType.SUPPLY -> TradeBias.SHORT_BIAS
+            useCrtAnchor && crtSetup?.direction == CrtDirection.BULLISH -> TradeBias.LONG_BIAS
+            useCrtAnchor && crtSetup?.direction == CrtDirection.BEARISH -> TradeBias.SHORT_BIAS
             mtf.overallDirection == TrendDirection.BULLISH -> TradeBias.LONG_BIAS
             mtf.overallDirection == TrendDirection.BEARISH -> TradeBias.SHORT_BIAS
             (forecast?.probUpPct ?: 50.0) >= (forecast?.probDownPct ?: 50.0) -> TradeBias.LONG_BIAS
@@ -387,13 +529,33 @@ object RiskAnalysisEngine {
         val t1: Double
         val t2: Double
 
-        if (useFvgAnchor && fvgSetup != null) {
-            entryLow = fvgSetup.fvgLowerBoundary ?: (currentPrice - 0.25 * atr)
-            entryHigh = fvgSetup.fvgUpperBoundary ?: (currentPrice + 0.25 * atr)
+        if (useWickAnchor && wickSetup != null) {
+            entryLow = wickSetup.activeZone?.zoneLow ?: (currentPrice - 0.25 * atr)
+            entryHigh = wickSetup.activeZone?.zoneHigh ?: (currentPrice + 0.25 * atr)
             stopRef = if (directionContext == TradeBias.LONG_BIAS) currentPrice - 1.5 * atr else currentPrice + 1.5 * atr
-            invalidation = fvgSetup.invalidationLevel!!
-            t1 = fvgSetup.target1Price!!
-            t2 = fvgSetup.target2Price!!
+            // When CRT sweep aligns with Wick Cluster, guard stop beyond the wider sweep tip (capped <= 6%)
+            val alignedCrtSl = crtSetup?.invalidationLevel?.takeIf {
+                (directionContext == TradeBias.LONG_BIAS && crtSetup.isBullishActiveSweep && it < currentPrice) ||
+                    (directionContext == TradeBias.SHORT_BIAS && crtSetup.isBearishActiveSweep && it > currentPrice)
+            }
+            val rawInv = if (alignedCrtSl != null) {
+                if (directionContext == TradeBias.LONG_BIAS) min(wickSetup.invalidationLevel!!, alignedCrtSl)
+                else max(wickSetup.invalidationLevel!!, alignedCrtSl)
+            } else {
+                wickSetup.invalidationLevel!!
+            }
+            val riskDist = abs(currentPrice - rawInv).coerceIn(minRiskDist, maxRiskDist)
+            invalidation = if (directionContext == TradeBias.LONG_BIAS) currentPrice - riskDist else currentPrice + riskDist
+            t1 = wickSetup.target1Price!!
+            t2 = wickSetup.target2Price!!
+        } else if (useCrtAnchor && crtSetup != null) {
+            entryLow = currentPrice - 0.25 * atr
+            entryHigh = currentPrice + 0.25 * atr
+            stopRef = if (directionContext == TradeBias.LONG_BIAS) currentPrice - 1.5 * atr else currentPrice + 1.5 * atr
+            val riskDist = abs(currentPrice - crtSetup.invalidationLevel!!).coerceIn(minRiskDist, maxRiskDist)
+            invalidation = if (directionContext == TradeBias.LONG_BIAS) currentPrice - riskDist else currentPrice + riskDist
+            t1 = crtSetup.target1Equilibrium!!
+            t2 = crtSetup.target2OppositeExtreme!!
         } else if (directionContext == TradeBias.LONG_BIAS) {
             entryLow = currentPrice - 0.35 * atr
             entryHigh = currentPrice + 0.15 * atr

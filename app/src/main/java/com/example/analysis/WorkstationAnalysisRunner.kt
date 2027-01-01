@@ -1,15 +1,19 @@
 package com.example.analysis
 
 import android.content.Context
+import com.example.config.AssetClass
 import com.example.config.Timeframe
 import com.example.config.WorkstationSettings
 import com.example.data.local.QuantDao
 import com.example.data.local.TrackedSignalEntity
+import com.example.data.model.Candle
 import com.example.data.model.DatasetHealthReport
 import com.example.data.model.LiveTickerSnapshot
 import com.example.data.remote.MarketDataRepository
 import com.example.data.validator.DatasetValidator
 import com.example.indicators.IndicatorEngine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class WorkstationScanOutput(
     val bundles: List<CoinAnalysisBundle>,
@@ -26,13 +30,17 @@ data class WorkstationScanOutput(
  */
 object WorkstationAnalysisRunner {
 
+    // Prevents concurrent foreground ViewModel and BackgroundSignalWorker runs from
+    // reading stale tracked_signals and creating duplicates or overwriting updates.
+    private val analysisMutex = Mutex()
+
     suspend fun runFullAnalysis(
         context: Context,
         dao: QuantDao,
         marketRepo: MarketDataRepository,
         settings: WorkstationSettings,
         archiveIndexCache: MutableMap<String, Compact4hArchiveIndex>
-    ): WorkstationScanOutput {
+    ): WorkstationScanOutput = analysisMutex.withLock {
         val pairs = settings.allSupportedPairs()
         val metas = dao.getAllDatasetMetadata()
         val groupStats = dao.getCandleGroupStats()
@@ -52,18 +60,22 @@ object WorkstationAnalysisRunner {
         val computedBundles = pairs.map { pair ->
             val healthRow = report.rows.firstOrNull { it.symbol == pair.symbol }
             // Load bounded recent window (1500 bars per TF) so heap remains small
+            val (c1d, s1d) = marketRepo.loadRecentCombinedCandles(pair.symbol, Timeframe.D1, limit = 500)
             val (c4h, s4) = marketRepo.loadRecentCombinedCandles(pair.symbol, Timeframe.H4, limit = 1500)
             val (c1h, s1) = marketRepo.loadRecentCombinedCandles(pair.symbol, Timeframe.H1, limit = 1500)
             val (c15m, s15) = marketRepo.loadRecentCombinedCandles(pair.symbol, Timeframe.M15, limit = 1500)
 
+            val snap1d = IndicatorEngine.compute(Timeframe.D1, c1d, settings, s1d)
             val snap4h = IndicatorEngine.compute(Timeframe.H4, c4h, settings, s4)
             val snap1h = IndicatorEngine.compute(Timeframe.H1, c1h, settings, s1)
             val snap15m = IndicatorEngine.compute(Timeframe.M15, c15m, settings, s15)
 
-            val archiveIdx = archiveIndexCache[pair.symbol]
-                ?: ArchiveIndexEngine.loadOrBuildIndex(context, dao, pair.symbol)?.also {
-                    archiveIndexCache[pair.symbol] = it
-                }
+            val archiveIdx = if (pair.assetClass == AssetClass.CRYPTO) {
+                archiveIndexCache[pair.symbol]
+                    ?: ArchiveIndexEngine.loadOrBuildIndex(context, dao, pair.symbol)?.also {
+                        archiveIndexCache[pair.symbol] = it
+                    }
+            } else null
             val archiveComp = if (archiveIdx != null && snap4h != null) {
                 ArchiveIndexEngine.compareLiveAgainstArchive(archiveIdx, snap4h, settings)
             } else null
@@ -95,8 +107,20 @@ object WorkstationAnalysisRunner {
                 else -> snap1h ?: snap4h ?: snap15m
             }
             val movements = ExpectedMovementEngine.calculate(currentPrice, anchor, probSuite)
-            val fvgSetup = FvgDisplacementEngine.analyze(pair.symbol, currentPrice, snap4h, snap1h, snap15m)
-            val risk = RiskAnalysisEngine.calculate(currentPrice, anchor, mtf, probSuite, settings, fvgSetup)
+            val wickSetup = WickClusterEngine.analyze(pair.symbol, currentPrice, snap4h, snap1h, snap15m)
+            val crtSetup = CrtSweepEngine.analyze(pair.symbol, currentPrice, snap4h, snap1h, snap15m)
+            val systemEvals = TradingSystemsEngine.evaluateAll(
+                symbol = pair.symbol,
+                currentPrice = currentPrice,
+                snap4h = snap4h,
+                snap1h = snap1h,
+                snap15m = snap15m,
+                wickSetup = wickSetup,
+                crtSetup = crtSetup,
+                minRiskRewardRatio = settings.minRiskRewardRatio,
+                snap1d = snap1d
+            )
+            val risk = RiskAnalysisEngine.calculate(currentPrice, anchor, mtf, probSuite, settings, wickSetup, crtSetup)
             val decision = DecisionEngine.evaluate(
                 currentPrice = currentPrice,
                 snap4h = snap4h,
@@ -108,7 +132,8 @@ object WorkstationAnalysisRunner {
                 risk = risk,
                 healthRow = healthRow,
                 settings = settings,
-                fvgSetup = fvgSetup
+                wickSetup = wickSetup,
+                crtSetup = crtSetup
             )
 
             val bundle = CoinAnalysisBundle(
@@ -129,19 +154,23 @@ object WorkstationAnalysisRunner {
                 riskScenario = risk,
                 healthRow = healthRow,
                 archiveComparison = archiveComp,
-                fvgSetup = fvgSetup
+                wickSetup = wickSetup,
+                crtSetup = crtSetup,
+                assetClass = pair.assetClass,
+                systemEvaluations = systemEvals,
+                snap1d = snap1d
             )
 
-            // Evaluate any OPEN tracked signals for this coin against real candles & live price
+            // Evaluate any OPEN tracked signals for this coin against full candle span since open
             val openForPair = openSignalsBySymbol[pair.symbol].orEmpty()
-            var pairJustClosed = false
+            val justClosedSystems = mutableSetOf<String>()
             if (openForPair.isNotEmpty() && currentPrice > 0.0) {
-                val recentBars = c15m.takeLast(192) + c1h.takeLast(48) + c4h.takeLast(12)
                 for (sig in openForPair) {
+                    val barsSinceOpen = buildBarsSinceOpen(sig.openedAtMs, c15m, c1h, c4h)
                     val sanitized = SignalTrackerEngine.recalibrateExtremeLevels(sig, risk, nowMs)
                     val updated = SignalTrackerEngine.evaluateOpenSignal(
                         signal = sanitized,
-                        candlesSinceOpen = recentBars,
+                        candlesSinceOpen = barsSinceOpen,
                         currentPrice = currentPrice,
                         nowMs = nowMs,
                         settings = settings
@@ -151,30 +180,36 @@ object WorkstationAnalysisRunner {
                         remainingOpenSignals.add(updated)
                     } else {
                         closedSignals.add(updated)
-                        pairJustClosed = true
+                        justClosedSystems.add(updated.systemCode)
                     }
                 }
             } else {
                 remainingOpenSignals.addAll(openForPair)
             }
 
-            // Auto-log active LONG_BIAS / SHORT_BIAS signals only if no open trade and not closed in last 4h
-            if (decision.bias != TradeBias.WAIT && currentPrice > 0.0 && !pairJustClosed) {
-                val alreadyTracked = allExistingSignals.any {
-                    it.symbol == pair.symbol &&
-                        it.direction == decision.bias.name &&
-                        (it.status == SignalTrackStatus.OPEN.code ||
-                            (nowMs - (it.closedAtMs ?: it.openedAtMs)) < 4L * 3_600_000L)
-                }
-                if (!alreadyTracked) {
-                    SignalTrackerEngine.createFromBundle(
-                        bundle = bundle,
-                        isAutoLogged = true,
-                        nowMs = nowMs,
-                        settings = settings
-                    )?.let {
-                        newAutoSignals.add(it)
-                        remainingOpenSignals.add(it)
+            // Auto-log each of the 4 systems independently per (symbol, systemCode) with 4h cooldown
+            if (currentPrice > 0.0) {
+                for (eval in systemEvals) {
+                    if (eval.bias == TradeBias.WAIT) continue
+                    val sc = eval.system.code
+                    if (sc in justClosedSystems) continue
+                    val alreadyTrackedForSystem = allExistingSignals.any {
+                        it.symbol == pair.symbol &&
+                            it.systemCode == sc &&
+                            (it.status == SignalTrackStatus.OPEN.code ||
+                                (it.direction == eval.bias.name && (nowMs - (it.closedAtMs ?: it.openedAtMs)) < 4L * 3_600_000L))
+                    } || newAutoSignals.any { it.symbol == pair.symbol && it.systemCode == sc }
+                    if (!alreadyTrackedForSystem) {
+                        SignalTrackerEngine.createFromSystemEvaluation(
+                            bundle = bundle,
+                            eval = eval,
+                            isAutoLogged = true,
+                            nowMs = nowMs,
+                            settings = settings
+                        )?.let {
+                            newAutoSignals.add(it)
+                            remainingOpenSignals.add(it)
+                        }
                     }
                 }
             }
@@ -189,12 +224,31 @@ object WorkstationAnalysisRunner {
             dao.insertTrackedSignal(sig)
         }
 
-        return WorkstationScanOutput(
+        WorkstationScanOutput(
             bundles = computedBundles,
             healthReport = report,
             newSignalsLogged = newAutoSignals,
             closedSignals = closedSignals,
             openSignals = remainingOpenSignals
         )
+    }
+
+    /**
+     * Merges closed/live candles covering the full span since [openedAtMs] using highest
+     * available resolution (15m recent, 1H before earliest 15m, 4H before earliest 1H) so
+     * multi-day offline gaps never skip TP/SL touches.
+     */
+    internal fun buildBarsSinceOpen(
+        openedAtMs: Long,
+        c15m: List<Candle>,
+        c1h: List<Candle>,
+        c4h: List<Candle>
+    ): List<Candle> {
+        val recent15m = c15m.filter { it.timestampMs >= openedAtMs }
+        val earliest15mTs = recent15m.minOfOrNull { it.timestampMs } ?: Long.MAX_VALUE
+        val earlier1h = c1h.filter { it.timestampMs >= openedAtMs && it.timestampMs < earliest15mTs }
+        val earliest1hTs = earlier1h.minOfOrNull { it.timestampMs } ?: earliest15mTs
+        val earlier4h = c4h.filter { it.timestampMs >= openedAtMs && it.timestampMs < earliest1hTs }
+        return (earlier4h + earlier1h + recent15m).sortedBy { it.timestampMs }
     }
 }

@@ -34,3 +34,6 @@ val CautionAmberDim = Color(0xFF332207)
 val ElectricCyan = Color(0xFFE5B84B)
 val ElectricCyanDim = Color(0xFF2C220A)
 val VioletAccent = Color(0xFFD4A373)
+val StockEquitySky = Color(0xFF38BDF8)
+val SystemScoreOrchid = Color(0xFFC084FC)
+
