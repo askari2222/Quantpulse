@@ -11,8 +11,7 @@ on:
       - 'web-tracker/scripts/**'
       - 'web-tracker/docs/**'
       - '.github/workflows/quantpulse-web-tracker.yml'
-    paths-ignore:
-      - 'web-tracker/docs/data/state.json'
+      - '!web-tracker/docs/data/state.json'
 
 permissions:
   contents: write
