@@ -657,6 +657,31 @@ h2 {
 .neg { color: var(--rose); }
 .neu { color: var(--text-muted); }
 
+/* Live WebSocket Feed Indicator */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pill-live {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.pill-live .live-dot {
+  animation: qp-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes qp-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.82); }
+}
+
 /* Footer */
 .footer {
   margin-top: 24px;

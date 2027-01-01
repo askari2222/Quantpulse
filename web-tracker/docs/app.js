@@ -10,13 +10,21 @@
 
   const SYSTEM_ORDER = ['S1_INST', 'S2_VWAP', 'S3_TREND', 'S4_SCORE'];
   const WIN_STATUSES = new Set(['HIT_TP1', 'HIT_TP2', 'HIT_TRAIL_PROFIT']);
+  const RT_COST_PCT = 0.30; // 2 * (0.10% fee + 0.05% slippage) matching scan.mjs
 
   const ui = {
     state: null,
     market: 'ALL',
     system: 'ALL',
     statusFilter: 'ALL',
-    search: ''
+    search: '',
+    livePrices: new Map(), // symbol -> { price, ts }
+    feedMode: 'OFF',     // 'WS' | 'POLL' | 'OFF'
+    ws: null,
+    wsKey: '',
+    pollTimer: null,
+    uiDirty: false,
+    renderTimer: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -99,16 +107,52 @@
     return found?.label ?? SYSTEM_META[code]?.defaultLabel ?? code;
   }
 
-  function getTradePnl(t) {
-    return t.status === 'OPEN' ? Number(t.unrealizedPnlPct ?? 0) : Number(t.realizedPnlPct ?? 0);
+  function getAssetPrice(symbol, fallbackPrice) {
+    const live = ui.livePrices.get(symbol);
+    if (live && Number.isFinite(live.price) && live.price > 0) return live.price;
+    return Number(fallbackPrice ?? 0);
   }
 
-  function isTp1HitOnOpen(t) {
+  function getLivePriceMap() {
+    const map = new Map();
+    for (const a of (ui.state?.assets ?? [])) {
+      map.set(a.symbol, getAssetPrice(a.symbol, a.price));
+    }
+    for (const [sym, info] of ui.livePrices.entries()) {
+      if (info?.price > 0) map.set(sym, info.price);
+    }
+    return map;
+  }
+
+  function netReturnPct(isLong, entry, exit) {
+    const gross = isLong ? ((exit - entry) / entry) * 100 : ((entry - exit) / entry) * 100;
+    return gross - RT_COST_PCT;
+  }
+
+  function isTp1HitOnOpen(t, livePrice = null) {
     if (t.status !== 'OPEN') return false;
     const isLong = t.direction === 'LONG_BIAS';
+    const refBest = livePrice != null && livePrice > 0
+      ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
+      : Number(t.bestPriceSeen);
     return isLong
-      ? Number(t.bestPriceSeen) >= Number(t.target1Price) - 1e-9
-      : Number(t.bestPriceSeen) <= Number(t.target1Price) + 1e-9;
+      ? refBest >= Number(t.target1Price) - 1e-9
+      : refBest <= Number(t.target1Price) + 1e-9;
+  }
+
+  function getTradePnl(t, priceMap = null) {
+    if (t.status !== 'OPEN') return Number(t.realizedPnlPct ?? 0);
+    const live = priceMap ? priceMap.get(t.symbol) : ui.livePrices.get(t.symbol)?.price;
+    if (Number.isFinite(live) && live > 0 && Number(t.entryPrice) > 0) {
+      const isLong = t.direction === 'LONG_BIAS';
+      const entry = Number(t.entryPrice);
+      const tp1 = Number(t.target1Price);
+      const tp1Hit = isTp1HitOnOpen(t, live);
+      return tp1Hit
+        ? 0.5 * netReturnPct(isLong, entry, tp1) + 0.5 * netReturnPct(isLong, entry, live)
+        : netReturnPct(isLong, entry, live);
+    }
+    return Number(t.unrealizedPnlPct ?? 0);
   }
 
   function filterByMarket(items) {
@@ -149,7 +193,8 @@
     const wr = totalClosed > 0 ? (wins / totalClosed) * 100 : 0;
     const pf = grossLoss > 1e-6 ? grossWin / grossLoss : grossWin > 0 ? Infinity : 0;
     const compoundedPct = eq - 100;
-    const openPnlSum = open.reduce((s, t) => s + Number(t.unrealizedPnlPct ?? 0), 0);
+    const priceMap = getLivePriceMap();
+    const openPnlSum = open.reduce((s, t) => s + getTradePnl(t, priceMap), 0);
 
     return {
       total: trades.length,
@@ -180,6 +225,18 @@
     $('s2ModeBadge').classList.toggle('hidden', !inv);
     $('thS2').textContent = inv ? 'S2 Inv' : 'S2';
     $('clearSystemBtn').classList.toggle('hidden', ui.system === 'ALL');
+
+    const liveBadge = $('liveBadge');
+    const liveText = $('liveBadgeText');
+    if (ui.feedMode === 'WS') {
+      liveBadge.className = 'pill pill-live';
+      liveText.textContent = 'LIVE CRYPTO';
+    } else if (ui.feedMode === 'POLL') {
+      liveBadge.className = 'pill pill-live';
+      liveText.textContent = 'LIVE POLL';
+    } else {
+      liveBadge.className = 'pill pill-muted hidden';
+    }
 
     const assets = Array.isArray(s?.assets) ? s.assets : [];
     const cCount = assets.filter((a) => a.assetClass === 'CRYPTO').length;
@@ -415,9 +472,9 @@
     }
   }
 
-  function statusBadge(t) {
+  function statusBadge(t, livePrice = null) {
     if (t.status === 'OPEN') {
-      return isTp1HitOnOpen(t)
+      return isTp1HitOnOpen(t, livePrice)
         ? el('span', { className: 'pill pill-amber', text: 'TP1 • RUN TP2' })
         : el('span', { className: 'pill pill-sky', text: 'OPEN' });
     }
@@ -447,17 +504,19 @@
     clear(root);
 
     if (!filtered.length) {
-      root.appendChild(el('div', { className: 'empty-state', text: 'No matching paper trades yet. New signals are recorded automatically every 30 minutes.' }));
+      root.appendChild(el('div', { className: 'empty-state', text: 'No matching paper trades yet. New signals are recorded automatically every 15 minutes.' }));
       return;
     }
 
-    const priceMap = new Map((ui.state?.assets ?? []).map((a) => [a.symbol, a.price]));
+    const priceMap = getLivePriceMap();
 
     for (const t of filtered) {
       const isLong = t.direction === 'LONG_BIAS';
-      const pnl = getTradePnl(t);
+      const liveRef = priceMap.get(t.symbol);
+      const pnl = getTradePnl(t, priceMap);
       const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
-      const refPrice = t.status === 'OPEN' ? priceMap.get(t.symbol) : t.exitPrice;
+      const refPrice = t.status === 'OPEN' ? liveRef : t.exitPrice;
+      const liveTick = t.status === 'OPEN' && ui.livePrices.has(t.symbol);
 
       root.appendChild(el('article', { className: 'trade-card' }, [
         el('div', { className: 'trade-top' }, [
@@ -466,9 +525,9 @@
               el('span', { className: 'trade-symbol', text: t.symbol }),
               el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
               el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
-              statusBadge(t)
+              statusBadge(t, liveRef)
             ]),
-            el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${t.status === 'OPEN' ? `Live ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
+            el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${t.status === 'OPEN' ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
           ]),
           el('div', { className: `trade-pnl mono ${pnlClass(pnl)}`, text: fmtPct(pnl) })
         ]),
@@ -525,7 +584,7 @@
           el('span', { className: 'asset-sym', text: a.symbol }),
           el('span', { className: 'asset-name', text: `${a.name} • ${a.assetClass === 'CRYPTO' ? 'Crypto' : 'US Stock'}` })
         ]),
-        el('td', { className: 'num mono', text: fmtPrice(a.price) }),
+        el('td', { className: 'num mono', text: fmtPrice(getAssetPrice(a.symbol, a.price)) }),
         el('td', {}, trendPill(a.trend1d)),
         el('td', {}, trendPill(a.trend4h)),
         el('td', {}, trendPill(a.trend1h)),
@@ -552,6 +611,155 @@
     renderScanner();
   }
 
+  function renderLiveSections() {
+    if (!ui.state) return;
+    renderHeader();
+    const marketTrades = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+    const scopedTrades = ui.system === 'ALL'
+      ? marketTrades
+      : marketTrades.filter((t) => t.systemCode === ui.system);
+    renderLeaderboard(marketTrades);
+    renderAudit(scopedTrades);
+    renderTrades(scopedTrades);
+    renderScanner();
+  }
+
+  function scheduleLiveRender() {
+    ui.uiDirty = true;
+    if (ui.renderTimer) return;
+    ui.renderTimer = setTimeout(() => {
+      ui.renderTimer = null;
+      if (ui.uiDirty) {
+        ui.uiDirty = false;
+        renderLiveSections();
+      }
+    }, 1000);
+  }
+
+  function setFeedMode(mode) {
+    if (ui.feedMode !== mode) {
+      ui.feedMode = mode;
+      renderHeader();
+    }
+  }
+
+  function stopRestPolling() {
+    if (ui.pollTimer) {
+      clearInterval(ui.pollTimer);
+      ui.pollTimer = null;
+    }
+  }
+
+  async function pollCryptoRest(symbols) {
+    if (!symbols.length) return;
+    const param = encodeURIComponent(JSON.stringify(symbols));
+    for (const base of ['https://api.binance.com', 'https://api.binance.us']) {
+      try {
+        const res = await fetch(`${base}/api/v3/ticker/price?symbols=${param}`);
+        if (!res.ok) continue;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length) {
+          const now = Date.now();
+          for (const r of rows) {
+            const p = Number(r.price);
+            if (r.symbol && Number.isFinite(p) && p > 0) {
+              ui.livePrices.set(r.symbol, { price: p, ts: now });
+            }
+          }
+          setFeedMode('POLL');
+          scheduleLiveRender();
+          return;
+        }
+      } catch {
+        // try fallback host
+      }
+    }
+  }
+
+  function startRestPolling(symbols) {
+    if (ui.pollTimer) return;
+    pollCryptoRest(symbols);
+    ui.pollTimer = setInterval(() => {
+      if (!document.hidden) pollCryptoRest(symbols);
+    }, 5000);
+  }
+
+  function connectLiveCryptoFeed() {
+    const symbols = (Array.isArray(ui.state?.assets) ? ui.state.assets : [])
+      .filter((a) => a.assetClass === 'CRYPTO' && typeof a.symbol === 'string')
+      .map((a) => a.symbol.toUpperCase())
+      .sort();
+
+    if (!symbols.length) return;
+    const key = symbols.join(',');
+    if (ui.ws && ui.wsKey === key && (ui.ws.readyState === WebSocket.OPEN || ui.ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
+    if (ui.ws) {
+      try { ui.ws.close(); } catch {}
+      ui.ws = null;
+    }
+    ui.wsKey = key;
+
+    const streams = symbols.map((s) => `${s.toLowerCase()}@miniTicker`).join('/');
+    const wsUrls = [
+      `wss://stream.binance.com:9443/stream?streams=${streams}`,
+      `wss://stream.binance.us:9443/stream?streams=${streams}`
+    ];
+
+    let idx = 0;
+    const tryConnect = () => {
+      if (idx >= wsUrls.length) {
+        startRestPolling(symbols);
+        return;
+      }
+      let opened = false;
+      try {
+        const ws = new WebSocket(wsUrls[idx++]);
+        ui.ws = ws;
+
+        ws.addEventListener('open', () => {
+          opened = true;
+          stopRestPolling();
+          setFeedMode('WS');
+        });
+
+        ws.addEventListener('message', (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            const d = msg?.data ?? msg;
+            const sym = d?.s;
+            const price = Number(d?.c);
+            if (sym && Number.isFinite(price) && price > 0) {
+              ui.livePrices.set(sym, { price, ts: Date.now() });
+              if (!document.hidden) scheduleLiveRender();
+            }
+          } catch {}
+        });
+
+        ws.addEventListener('close', () => {
+          if (ui.ws !== ws) return;
+          if (!opened) {
+            tryConnect();
+          } else {
+            setFeedMode('OFF');
+            startRestPolling(symbols);
+            setTimeout(() => connectLiveCryptoFeed(), 15_000);
+          }
+        });
+
+        ws.addEventListener('error', () => {
+          try { ws.close(); } catch {}
+        });
+      } catch {
+        tryConnect();
+      }
+    };
+
+    tryConnect();
+  }
+
   async function loadState() {
     const btn = $('refreshBtn');
     const errEl = $('bannerError');
@@ -565,6 +773,7 @@
       if (!json || typeof json !== 'object') throw new Error('Invalid JSON state');
       ui.state = json;
       renderAll();
+      connectLiveCryptoFeed();
     } catch (err) {
       errEl.textContent = `Could not load ./data/state.json (${err.message}). If you just enabled GitHub Pages, wait 1–2 minutes and click Refresh.`;
       errEl.classList.remove('hidden');

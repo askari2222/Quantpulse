@@ -1,6 +1,6 @@
 # QuantPulse 24/7 Free Cloud Paper-Tracker
 
-This folder runs **QuantPulse's 4-system scanner (`S1`–`S4`)** in the cloud **every 30 minutes**, keeps a permanent trade log with no 200-trade cap, and deploys the Black & Gold dashboard directly to **GitHub Pages** — **100% free with no credit card**.
+This folder runs **QuantPulse's 4-system scanner (`S1`–`S4`)** in the cloud **every 15 minutes**, keeps a permanent trade log with no 200-trade cap, streams **live crypto spot prices** right in your browser (with live open-trade PnL), and deploys the Black & Gold dashboard directly to **GitHub Pages** — **100% free with no credit card or extra signups**.
 
 It is already wired to live cleanly inside **`askari2222/Quantpulse`** without modifying your Android app or its `main.yml` APK workflow.
 
@@ -12,7 +12,7 @@ It is already wired to live cleanly inside **`askari2222/Quantpulse`** without m
 
 ### 1. Push from AI Studio to GitHub
 Use AI Studio's **Push to GitHub** button to push this workspace to **`askari2222/Quantpulse`**. This adds:
-- `.github/workflows/quantpulse-web-tracker.yml` *(runs every 30 min + deploys dashboard; separate from `main.yml`)*
+- `.github/workflows/quantpulse-web-tracker.yml` *(runs every 15 min + deploys dashboard; separate from `main.yml`)*
 - `web-tracker/scripts/` *(zero-dependency Node 20 scanner)*
 - `web-tracker/docs/` *(Black & Gold web dashboard + `data/state.json`)*
 

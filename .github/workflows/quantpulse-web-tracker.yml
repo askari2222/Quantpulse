@@ -2,8 +2,8 @@ name: QuantPulse 24/7 Web Tracker
 
 on:
   schedule:
-    # Runs every 30 minutes (free on public GitHub repos)
-    - cron: '*/30 * * * *'
+    # Runs every 15 minutes (~4 deploys/hr, safe for free GitHub Pages)
+    - cron: '*/15 * * * *'
   workflow_dispatch:
   push:
     branches: [ main ]
