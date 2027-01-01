@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 1798831632961,
+  "updatedAtMs": 1798831672497,
   "invertS2": true,
   "systems": [
     {
@@ -27,13 +27,13 @@
       "tfs": "4H / 1D"
     }
   ],
-  "nextTradeId": 31,
+  "nextTradeId": 32,
   "assets": [
     {
       "symbol": "BTCUSDT",
       "name": "Bitcoin",
       "assetClass": "CRYPTO",
-      "price": 49083.68,
+      "price": 49083.1,
       "trend1d": "BEARISH",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
@@ -64,7 +64,7 @@
       "symbol": "ETHUSDT",
       "name": "Ethereum",
       "assetClass": "CRYPTO",
-      "price": 1612.2,
+      "price": 1612.33,
       "trend1d": "NEUTRAL",
       "trend4h": "BULLISH",
       "trend1h": "BULLISH",
@@ -281,20 +281,20 @@
       "symbol": "ZECUSDT",
       "name": "Zcash",
       "assetClass": "CRYPTO",
-      "price": 1028.4,
+      "price": 1029.2,
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BULLISH",
       "systems": [
         {
           "code": "S1_INST",
-          "bias": "WAIT",
+          "bias": "SHORT_BIAS",
           "scorePct": 75
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 100
+          "scorePct": 75
         },
         {
           "code": "S3_TREND",
@@ -1251,12 +1251,12 @@
       "stopLossPrice": 49476.34944,
       "target1Price": 48475.042368,
       "target2Price": 48102.0064,
-      "bestPriceSeen": 49083.68,
+      "bestPriceSeen": 49083.1,
       "worstPriceSeen": 49083.68,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "unrealizedPnlPct": -0.2988183445088027,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1272,11 +1272,11 @@
       "target1Price": 50429.63672472726,
       "target2Price": 51254.57794310848,
       "bestPriceSeen": 49083.68,
-      "worstPriceSeen": 49083.68,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "worstPriceSeen": 49083.1,
+      "unrealizedPnlPct": -0.3011816554911974,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1291,12 +1291,12 @@
       "stopLossPrice": 50507.92689140609,
       "target1Price": 46876.097318320564,
       "target2Price": 45523.06277148478,
-      "bestPriceSeen": 49083.68,
+      "bestPriceSeen": 49083.1,
       "worstPriceSeen": 49083.68,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "unrealizedPnlPct": -0.2988183445088027,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1316,7 +1316,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1336,7 +1336,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1356,7 +1356,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1376,7 +1376,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1396,7 +1396,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1416,7 +1416,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1436,7 +1436,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1456,7 +1456,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1476,7 +1476,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1496,7 +1496,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1516,7 +1516,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1536,7 +1536,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1556,7 +1556,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1576,7 +1576,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1596,7 +1596,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1616,7 +1616,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1636,7 +1636,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1656,7 +1656,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1676,7 +1676,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1696,7 +1696,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1716,7 +1716,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1736,7 +1736,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1756,7 +1756,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1776,7 +1776,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1796,7 +1796,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1816,7 +1816,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1836,7 +1836,27 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831672497,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 31,
+      "symbol": "ZECUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 1029.2,
+      "stopLossPrice": 1062.2,
+      "target1Price": 978.0500000000001,
+      "target2Price": 946.7,
+      "bestPriceSeen": 1029.2,
+      "worstPriceSeen": 1029.2,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831672497,
+      "lastCheckedAtMs": 1798831672497,
       "closedAtMs": null,
       "exitPrice": null
     }
