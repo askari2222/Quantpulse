@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 0,
+  "updatedAtMs": 1798831632961,
   "invertS2": true,
   "systems": [
     {
@@ -27,7 +27,1818 @@
       "tfs": "4H / 1D"
     }
   ],
-  "nextTradeId": 1,
-  "assets": [],
-  "trades": []
+  "nextTradeId": 31,
+  "assets": [
+    {
+      "symbol": "BTCUSDT",
+      "name": "Bitcoin",
+      "assetClass": "CRYPTO",
+      "price": 49083.68,
+      "trend1d": "BEARISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 100
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "LONG_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 80
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "name": "Ethereum",
+      "assetClass": "CRYPTO",
+      "price": 1612.2,
+      "trend1d": "NEUTRAL",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 30
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "XRPUSDT",
+      "name": "XRP",
+      "assetClass": "CRYPTO",
+      "price": 0.7513,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "NEUTRAL",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 40
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 50
+        }
+      ]
+    },
+    {
+      "symbol": "ADAUSDT",
+      "name": "Cardano",
+      "assetClass": "CRYPTO",
+      "price": 0.12761,
+      "trend1d": "BEARISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "LONG_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 80
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 50
+        }
+      ]
+    },
+    {
+      "symbol": "LINKUSDT",
+      "name": "Chainlink",
+      "assetClass": "CRYPTO",
+      "price": 7.518,
+      "trend1d": "BEARISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 30
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 49
+        }
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "name": "Solana",
+      "assetClass": "CRYPTO",
+      "price": 60.77,
+      "trend1d": "BEARISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "LTCUSDT",
+      "name": "Litecoin",
+      "assetClass": "CRYPTO",
+      "price": 40.49,
+      "trend1d": "BEARISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 60
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 50
+        }
+      ]
+    },
+    {
+      "symbol": "XLMUSDT",
+      "name": "Stellar",
+      "assetClass": "CRYPTO",
+      "price": 0.10791,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "NEUTRAL",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 40
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 50
+        }
+      ]
+    },
+    {
+      "symbol": "ZECUSDT",
+      "name": "Zcash",
+      "assetClass": "CRYPTO",
+      "price": 1028.4,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 100
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 45
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 48
+        }
+      ]
+    },
+    {
+      "symbol": "AAPL",
+      "name": "Apple Inc.",
+      "assetClass": "US_STOCK",
+      "price": 337.33,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 75
+        }
+      ]
+    },
+    {
+      "symbol": "TSLA",
+      "name": "Tesla Inc.",
+      "assetClass": "US_STOCK",
+      "price": 389.99,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 64
+        }
+      ]
+    },
+    {
+      "symbol": "TSM",
+      "name": "TSMC (ADR)",
+      "assetClass": "US_STOCK",
+      "price": 339.09,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "SPCX",
+      "name": "SpaceX",
+      "assetClass": "US_STOCK",
+      "price": 152.34,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "NEUTRAL",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 25
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 35
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 52
+        }
+      ]
+    },
+    {
+      "symbol": "MSTZ",
+      "name": "T-Rex 2X Inv MSTR",
+      "assetClass": "US_STOCK",
+      "price": 8.88,
+      "trend1d": "NEUTRAL",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 52
+        }
+      ]
+    },
+    {
+      "symbol": "CRCL",
+      "name": "Circle Internet",
+      "assetClass": "US_STOCK",
+      "price": 43.89,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 100
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 30
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "CBRS",
+      "name": "Cerebras Systems",
+      "assetClass": "US_STOCK",
+      "price": 111.16,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "AMAT",
+      "name": "Applied Materials",
+      "assetClass": "US_STOCK",
+      "price": 286.24,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 100
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "SMCI",
+      "name": "Super Micro Computer",
+      "assetClass": "US_STOCK",
+      "price": 25.65,
+      "trend1d": "NEUTRAL",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 65
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 48
+        }
+      ]
+    },
+    {
+      "symbol": "BE",
+      "name": "Bloom Energy",
+      "assetClass": "US_STOCK",
+      "price": 205.54,
+      "trend1d": "NEUTRAL",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 65
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 60
+        }
+      ]
+    },
+    {
+      "symbol": "APLD",
+      "name": "Applied Digital",
+      "assetClass": "US_STOCK",
+      "price": 10.71,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "ASML",
+      "name": "ASML Holding",
+      "assetClass": "US_STOCK",
+      "price": 1354.29,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "AMD",
+      "name": "AMD",
+      "assetClass": "US_STOCK",
+      "price": 466.37,
+      "trend1d": "NEUTRAL",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 75
+        }
+      ]
+    },
+    {
+      "symbol": "MRVL",
+      "name": "Marvell Technology",
+      "assetClass": "US_STOCK",
+      "price": 155.54,
+      "trend1d": "NEUTRAL",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "AVGO",
+      "name": "Broadcom Inc.",
+      "assetClass": "US_STOCK",
+      "price": 386.85,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 45
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 47
+        }
+      ]
+    },
+    {
+      "symbol": "KLAC",
+      "name": "KLA Corp.",
+      "assetClass": "US_STOCK",
+      "price": 134.24,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "LRCX",
+      "name": "Lam Research",
+      "assetClass": "US_STOCK",
+      "price": 172.29,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 65
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "MSFT",
+      "name": "Microsoft Corp.",
+      "assetClass": "US_STOCK",
+      "price": 457.31,
+      "trend1d": "BEARISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 25
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 50
+        }
+      ]
+    },
+    {
+      "symbol": "NFLX",
+      "name": "Netflix Inc.",
+      "assetClass": "US_STOCK",
+      "price": 62.34,
+      "trend1d": "NEUTRAL",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 65
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 48
+        }
+      ]
+    },
+    {
+      "symbol": "NOW",
+      "name": "ServiceNow Inc.",
+      "assetClass": "US_STOCK",
+      "price": 81.63,
+      "trend1d": "BEARISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 40
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "name": "NVIDIA Corp.",
+      "assetClass": "US_STOCK",
+      "price": 134.85,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 72
+        }
+      ]
+    },
+    {
+      "symbol": "PLTR",
+      "name": "Palantir Tech",
+      "assetClass": "US_STOCK",
+      "price": 210.54,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BULLISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "LONG_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 67
+        }
+      ]
+    },
+    {
+      "symbol": "POET",
+      "name": "POET Technologies",
+      "assetClass": "US_STOCK",
+      "price": 3.56,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "SHORT_BIAS",
+          "scorePct": 100
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 100
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        }
+      ]
+    },
+    {
+      "symbol": "QCOM",
+      "name": "Qualcomm Inc.",
+      "assetClass": "US_STOCK",
+      "price": 158.28,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 30
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        }
+      ]
+    },
+    {
+      "symbol": "ARM",
+      "name": "Arm Holdings",
+      "assetClass": "US_STOCK",
+      "price": 171.56,
+      "trend1d": "NEUTRAL",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 80
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "RTX",
+      "name": "RTX Corp.",
+      "assetClass": "US_STOCK",
+      "price": 207.66,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "NEUTRAL",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 65
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 64
+        }
+      ]
+    },
+    {
+      "symbol": "INTC",
+      "name": "Intel Corp.",
+      "assetClass": "US_STOCK",
+      "price": 55.52,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "LONG_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 30
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
+        }
+      ]
+    },
+    {
+      "symbol": "ZM",
+      "name": "Zoom Comm.",
+      "assetClass": "US_STOCK",
+      "price": 88.25,
+      "trend1d": "BEARISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 75
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "SHORT_BIAS",
+          "scorePct": 75
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 55
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 62
+        }
+      ]
+    },
+    {
+      "symbol": "MU",
+      "name": "Micron Technology",
+      "assetClass": "US_STOCK",
+      "price": 680.03,
+      "trend1d": "NEUTRAL",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 35
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "SHORT_BIAS",
+          "scorePct": 80
+        }
+      ]
+    },
+    {
+      "symbol": "ANT",
+      "name": "Anthropic, PBC",
+      "assetClass": "US_STOCK",
+      "price": 144.7,
+      "trend1d": "BULLISH",
+      "trend4h": "BULLISH",
+      "trend1h": "BEARISH",
+      "systems": [
+        {
+          "code": "S1_INST",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S2_VWAP",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S3_TREND",
+          "bias": "WAIT",
+          "scorePct": 50
+        },
+        {
+          "code": "S4_SCORE",
+          "bias": "WAIT",
+          "scorePct": 57
+        }
+      ]
+    }
+  ],
+  "trades": [
+    {
+      "id": 1,
+      "symbol": "BTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 49083.68,
+      "stopLossPrice": 49476.34944,
+      "target1Price": 48475.042368,
+      "target2Price": 48102.0064,
+      "bestPriceSeen": 49083.68,
+      "worstPriceSeen": 49083.68,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 2,
+      "symbol": "BTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 49083.68,
+      "stopLossPrice": 48215.32082275661,
+      "target1Price": 50429.63672472726,
+      "target2Price": 51254.57794310848,
+      "bestPriceSeen": 49083.68,
+      "worstPriceSeen": 49083.68,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 3,
+      "symbol": "BTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 49083.68,
+      "stopLossPrice": 50507.92689140609,
+      "target1Price": 46876.097318320564,
+      "target2Price": 45523.06277148478,
+      "bestPriceSeen": 49083.68,
+      "worstPriceSeen": 49083.68,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 4,
+      "symbol": "XRPUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.7513,
+      "stopLossPrice": 0.7604,
+      "target1Price": 0.7371949999999999,
+      "target2Price": 0.72855,
+      "bestPriceSeen": 0.7513,
+      "worstPriceSeen": 0.7513,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 5,
+      "symbol": "ADAUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.12761,
+      "stopLossPrice": 0.12658503818324798,
+      "target1Price": 0.12919869081596566,
+      "target2Price": 0.1301724045418801,
+      "bestPriceSeen": 0.12761,
+      "worstPriceSeen": 0.12761,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 6,
+      "symbol": "LINKUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 7.518,
+      "stopLossPrice": 7.578144,
+      "target1Price": 7.4247768,
+      "target2Price": 7.36764,
+      "bestPriceSeen": 7.518,
+      "worstPriceSeen": 7.518,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 7,
+      "symbol": "LINKUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 7.518,
+      "stopLossPrice": 7.694343263738719,
+      "target1Price": 7.244667941204986,
+      "target2Price": 7.077141840653202,
+      "bestPriceSeen": 7.518,
+      "worstPriceSeen": 7.518,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 8,
+      "symbol": "SOLUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 60.77,
+      "stopLossPrice": 61.25616,
+      "target1Price": 60.016452,
+      "target2Price": 59.5546,
+      "bestPriceSeen": 60.77,
+      "worstPriceSeen": 60.77,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 9,
+      "symbol": "LTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 40.49,
+      "stopLossPrice": 41.34631996677424,
+      "target1Price": 39.16270405149994,
+      "target2Price": 38.34920008306441,
+      "bestPriceSeen": 40.49,
+      "worstPriceSeen": 40.49,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 10,
+      "symbol": "TSLA",
+      "assetClass": "US_STOCK",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 389.99,
+      "stopLossPrice": 399.5328808334385,
+      "target1Price": 367.075008392334,
+      "target2Price": 366.1327979164037,
+      "bestPriceSeen": 389.99,
+      "worstPriceSeen": 389.99,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 11,
+      "symbol": "TSM",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 339.09,
+      "stopLossPrice": 351.43818769537353,
+      "target1Price": 319.95030907217097,
+      "target2Price": 308.2195307615661,
+      "bestPriceSeen": 339.09,
+      "worstPriceSeen": 339.09,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 12,
+      "symbol": "MSTZ",
+      "assetClass": "US_STOCK",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 8.88,
+      "stopLossPrice": 9.4128,
+      "target1Price": 8.054160000000001,
+      "target2Price": 7.548000000000001,
+      "bestPriceSeen": 8.88,
+      "worstPriceSeen": 8.88,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 13,
+      "symbol": "CRCL",
+      "assetClass": "US_STOCK",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 43.89,
+      "stopLossPrice": 44.380001068115234,
+      "target1Price": 43.13049834442139,
+      "target2Price": 42.97999954223633,
+      "bestPriceSeen": 43.89,
+      "worstPriceSeen": 43.89,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 14,
+      "symbol": "CRCL",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 43.89,
+      "stopLossPrice": 46.5234,
+      "target1Price": 39.80823,
+      "target2Price": 37.3065,
+      "bestPriceSeen": 43.89,
+      "worstPriceSeen": 43.89,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 15,
+      "symbol": "CBRS",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 111.16,
+      "stopLossPrice": 117.8296,
+      "target1Price": 100.82212,
+      "target2Price": 94.48599999999999,
+      "bestPriceSeen": 111.16,
+      "worstPriceSeen": 111.16,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 16,
+      "symbol": "AMAT",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 286.24,
+      "stopLossPrice": 303.2142546755291,
+      "target1Price": 259.9299052529299,
+      "target2Price": 243.80436331117727,
+      "bestPriceSeen": 286.24,
+      "worstPriceSeen": 286.24,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 17,
+      "symbol": "MRVL",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 155.54,
+      "stopLossPrice": 164.86945121404634,
+      "target1Price": 141.07935061822815,
+      "target2Price": 132.21637196488413,
+      "bestPriceSeen": 155.54,
+      "worstPriceSeen": 155.54,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 18,
+      "symbol": "KLAC",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 134.24,
+      "stopLossPrice": 141.75302710008984,
+      "target1Price": 122.59480799486077,
+      "target2Price": 115.45743224977544,
+      "bestPriceSeen": 134.24,
+      "worstPriceSeen": 134.24,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 19,
+      "symbol": "LRCX",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 172.29,
+      "stopLossPrice": 182.6274,
+      "target1Price": 156.26703,
+      "target2Price": 146.4465,
+      "bestPriceSeen": 172.29,
+      "worstPriceSeen": 172.29,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 20,
+      "symbol": "NOW",
+      "assetClass": "US_STOCK",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 81.63,
+      "stopLossPrice": 83.4736131859167,
+      "target1Price": 78.7723995618291,
+      "target2Price": 77.02096703520823,
+      "bestPriceSeen": 81.63,
+      "worstPriceSeen": 81.63,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 21,
+      "symbol": "NVDA",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 134.85,
+      "stopLossPrice": 141.52921966557358,
+      "target1Price": 124.49720951836093,
+      "target2Price": 118.15195083606604,
+      "bestPriceSeen": 134.85,
+      "worstPriceSeen": 134.85,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 22,
+      "symbol": "PLTR",
+      "assetClass": "US_STOCK",
+      "systemCode": "S1_INST",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 210.54,
+      "stopLossPrice": 208.85567999999998,
+      "target1Price": 213.15069599999998,
+      "target2Price": 214.7508,
+      "bestPriceSeen": 210.54,
+      "worstPriceSeen": 210.54,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 23,
+      "symbol": "POET",
+      "assetClass": "US_STOCK",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 3.56,
+      "stopLossPrice": 3.62,
+      "target1Price": 3.467,
+      "target2Price": 3.41,
+      "bestPriceSeen": 3.56,
+      "worstPriceSeen": 3.56,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 24,
+      "symbol": "POET",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 3.56,
+      "stopLossPrice": 3.7736,
+      "target1Price": 3.22892,
+      "target2Price": 3.0260000000000002,
+      "bestPriceSeen": 3.56,
+      "worstPriceSeen": 3.56,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 25,
+      "symbol": "QCOM",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 158.28,
+      "stopLossPrice": 165.17811971269128,
+      "target1Price": 147.58791444532852,
+      "target2Price": 141.03470071827178,
+      "bestPriceSeen": 158.28,
+      "worstPriceSeen": 158.28,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 26,
+      "symbol": "ARM",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 171.56,
+      "stopLossPrice": 181.8536,
+      "target1Price": 155.60492,
+      "target2Price": 145.82600000000002,
+      "bestPriceSeen": 171.56,
+      "worstPriceSeen": 171.56,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 27,
+      "symbol": "INTC",
+      "assetClass": "US_STOCK",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 55.52,
+      "stopLossPrice": 53.79329280642803,
+      "target1Price": 58.64041805267334,
+      "target2Price": 59.836767983929946,
+      "bestPriceSeen": 55.52,
+      "worstPriceSeen": 55.52,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 28,
+      "symbol": "INTC",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 55.52,
+      "stopLossPrice": 58.73186965715692,
+      "target1Price": 50.54160203140678,
+      "target2Price": 47.490325857107706,
+      "bestPriceSeen": 55.52,
+      "worstPriceSeen": 55.52,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 29,
+      "symbol": "ZM",
+      "assetClass": "US_STOCK",
+      "systemCode": "S2_VWAP",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 88.25,
+      "stopLossPrice": 89.66894858572796,
+      "target1Price": 86.05062969212166,
+      "target2Price": 84.7026285356801,
+      "bestPriceSeen": 88.25,
+      "worstPriceSeen": 88.25,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 30,
+      "symbol": "MU",
+      "assetClass": "US_STOCK",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 680.03,
+      "stopLossPrice": 720.8317999999999,
+      "target1Price": 616.7872100000001,
+      "target2Price": 578.0255000000001,
+      "bestPriceSeen": 680.03,
+      "worstPriceSeen": 680.03,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798831632961,
+      "lastCheckedAtMs": 1798831632961,
+      "closedAtMs": null,
+      "exitPrice": null
+    }
+  ]
 }
