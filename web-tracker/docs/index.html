@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="shell">
@@ -147,8 +147,25 @@
             <button type="button" class="chip active" data-status="ALL">All</button>
             <button type="button" class="chip" data-status="OPEN">Open</button>
             <button type="button" class="chip" data-status="RUNNERS">Runners (10%)</button>
+            <button type="button" class="chip" data-status="CONFLICTS">Conflicts <span id="conflictsChipCount" class="tab-badge chip-badge hidden">0</span></button>
             <button type="button" class="chip" data-status="RESOLVED">Resolved</button>
           </div>
+        </div>
+        <div class="trades-toolbar">
+          <div class="layout-seg" role="group" aria-label="Trades layout mode">
+            <button type="button" class="seg-btn active" data-layout="matrix">Matrix</button>
+            <button type="button" class="seg-btn" data-layout="strategy">Strategy</button>
+            <button type="button" class="seg-btn" data-layout="counter">Counter</button>
+          </div>
+          <label class="sort-wrap">
+            <span class="sort-label">Sort</span>
+            <select id="tradesSortSelect" class="sort-select" aria-label="Sort trades">
+              <option value="worst">Worst PnL</option>
+              <option value="best">Best PnL</option>
+              <option value="newest">Newest</option>
+              <option value="symbol">Ticker A–Z</option>
+            </select>
+          </label>
         </div>
         <div class="filter-bar hidden" id="activeSystemFilterBar">
           <span id="activeSystemFilterText" class="pill pill-gold">Filtered</span>
@@ -263,6 +280,6 @@
     </footer>
   </div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

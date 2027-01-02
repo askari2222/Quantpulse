@@ -68,9 +68,12 @@
   };
 
   let savedView = 'performance';
+  let savedTradesLayout = 'matrix';
   try {
     const v = localStorage.getItem('qp_view');
     if (v === 'performance' || v === 'trades' || v === 'signals' || v === 'news') savedView = v;
+    const tl = localStorage.getItem('qp_trades_layout');
+    if (tl === 'matrix' || tl === 'strategy' || tl === 'counter') savedTradesLayout = tl;
   } catch {}
 
   const ui = {
@@ -78,11 +81,15 @@
     view: savedView,       // 'performance' | 'trades' | 'signals' | 'news'
     market: 'ALL',
     system: 'ALL',
-    statusFilter: 'ALL',   // 'ALL' | 'OPEN' | 'RUNNERS' | 'RESOLVED'
+    statusFilter: 'OPEN',  // 'ALL' | 'OPEN' | 'RUNNERS' | 'CONFLICTS' | 'RESOLVED'
+    tradesLayout: savedTradesLayout, // 'matrix' | 'strategy' | 'counter'
+    tradesSort: 'worst',   // 'worst' | 'best' | 'newest' | 'symbol'
     breakdown: 'direction',// 'direction' | 'symbol' | 'regime' | 'news'
     newsFilter: 'ALL',     // 'ALL' | 'OPEN' | 'HIGH' | 'MACRO' | 'EARNINGS' | 'SEC'
     search: '',
     expandedTrades: new Set(),
+    collapsedStrategies: new Set(),
+    selectedMatrixTradeId: null,
     inspectedSignal: null, // { symbol, code }
     livePrices: new Map(),
     feedMode: 'OFF',
@@ -1161,95 +1168,459 @@
     ]);
   }
 
-  function renderTrades(scopedTrades, priceMap) {
-    const filtered = scopedTrades
-      .filter((t) => {
-        if (ui.statusFilter === 'ALL') return true;
-        if (ui.statusFilter === 'OPEN') return t.status === 'OPEN';
-        if (ui.statusFilter === 'RUNNERS') return t.status === 'OPEN' && isTp2HitOnOpen(t, priceMap.get(t.symbol));
-        return t.status !== 'OPEN';
-      })
-      .sort((a, b) => {
-        if (a.status === 'OPEN' && b.status !== 'OPEN') return -1;
-        if (b.status === 'OPEN' && a.status !== 'OPEN') return 1;
-        return (b.closedAtMs ?? b.openedAtMs) - (a.closedAtMs ?? a.openedAtMs);
-      });
+  function getConflictSymbols(trades) {
+    const bySym = new Map();
+    for (const t of trades) {
+      if (t.status !== 'OPEN') continue;
+      if (!bySym.has(t.symbol)) bySym.set(t.symbol, { long: 0, short: 0 });
+      const st = bySym.get(t.symbol);
+      if (t.direction === 'LONG_BIAS') st.long++;
+      else st.short++;
+    }
+    const conflicts = new Set();
+    for (const [sym, st] of bySym.entries()) {
+      if (st.long > 0 && st.short > 0) conflicts.add(sym);
+    }
+    return conflicts;
+  }
 
-    $('tradesCountLabel').textContent = `${filtered.length} trade${filtered.length === 1 ? '' : 's'} shown • Tap Details for chart & SL history`;
+  function getSlProximityPct(t, refPrice) {
+    if (t.status !== 'OPEN') return null;
+    const entry = Number(t.entryPrice);
+    const sl = Number(t.stopLossPrice);
+    const price = Number(refPrice);
+    if (!Number.isFinite(entry) || !Number.isFinite(sl) || !Number.isFinite(price) || entry <= 0 || price <= 0) return null;
+    const dir = t.direction === 'LONG_BIAS' ? 1 : -1;
+    if ((price - entry) * dir >= 0) return null; // Not in drawdown
+    const slSpan = (sl - entry) * dir;
+    if (slSpan >= -1e-9) return null; // SL already trailed past entry
+    const ddPct = ((price - entry) * dir) / slSpan * 100;
+    return Math.min(100, Math.max(0, ddPct));
+  }
+
+  function sortTrades(list, priceMap) {
+    const copy = [...list];
+    copy.sort((a, b) => {
+      if (ui.tradesSort === 'worst') return getTradePnl(a, priceMap) - getTradePnl(b, priceMap);
+      if (ui.tradesSort === 'best') return getTradePnl(b, priceMap) - getTradePnl(a, priceMap);
+      if (ui.tradesSort === 'symbol') {
+        const sc = a.symbol.localeCompare(b.symbol);
+        if (sc !== 0) return sc;
+        return SYSTEM_ORDER.indexOf(a.systemCode) - SYSTEM_ORDER.indexOf(b.systemCode);
+      }
+      // newest
+      if (a.status === 'OPEN' && b.status !== 'OPEN') return -1;
+      if (b.status === 'OPEN' && a.status !== 'OPEN') return 1;
+      return (b.closedAtMs ?? b.openedAtMs) - (a.closedAtMs ?? a.openedAtMs);
+    });
+    return copy;
+  }
+
+  function buildTradeCard(t, priceMap, rerender) {
+    const now = Date.now();
+    const isOpen = t.status === 'OPEN';
+    const isLong = t.direction === 'LONG_BIAS';
+    const liveRef = priceMap.get(t.symbol);
+    const refPrice = isOpen ? liveRef : t.exitPrice;
+    const pnl = getTradePnl(t, priceMap);
+    const rMult = getTradeR(t, Number(refPrice));
+    const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
+    const liveTick = isOpen && ui.livePrices.has(t.symbol);
+    const cross = getLiveCrossState(t, liveRef);
+    const expanded = ui.expandedTrades.has(t.id);
+
+    let cardBorder = '';
+    if (cross === 'TP2_RUNNER' || cross === 'PENDING_TP2' || (!isOpen && pnl > 0.1)) cardBorder = ' border-win';
+    else if (cross === 'PENDING_SL' || (!isOpen && pnl < -0.1)) cardBorder = ' border-loss';
+    else if (cross === 'TP1_RUNNER') cardBorder = ' border-tp1';
+
+    const durationText = isOpen
+      ? `Open ${fmtDuration(now - t.openedAtMs)}`
+      : `Held ${fmtDuration((t.closedAtMs ?? now) - t.openedAtMs)}`;
+
+    return el('article', { className: `trade-card${cardBorder}` }, [
+      el('div', { className: 'trade-top' }, [
+        el('div', { className: 'trade-id-block' }, [
+          el('div', { className: 'trade-id-row' }, [
+            el('span', { className: 'trade-symbol', text: t.symbol }),
+            ui.market === 'ALL' && el('span', { className: 'pill pill-muted', text: t.assetClass === 'CRYPTO' ? 'CRYPTO' : 'STOCK' }),
+            el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
+            el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
+            statusBadge(t, liveRef),
+            t.entryMacroPause && el('span', { className: 'pill pill-rose', text: 'EVENT' }),
+            Array.isArray(t.entryNewsTags) && t.entryNewsTags.includes('EARNINGS_SOON') && el('span', { className: 'pill pill-amber', text: 'EARN' }),
+            Array.isArray(ui.state?.news) && ui.state.news.some((n) => Array.isArray(n.symbols) && n.symbols.includes(t.symbol)) && el('span', { className: 'pill pill-sky', text: 'NEWS' })
+          ]),
+          el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${isOpen ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
+        ]),
+        el('div', { className: 'trade-pnl-col' }, [
+          el('div', { className: `trade-pnl mono ${pnlClass(pnl)}`, text: fmtPct(pnl) }),
+          rMult != null && el('div', { className: `trade-r mono ${pnlClass(rMult)}`, text: fmtR(rMult) })
+        ])
+      ]),
+      isOpen
+        ? buildTpProgressStrip(t, refPrice)
+        : el('div', { className: 'closed-meta-row mono' }, [
+            el('div', {}, [el('span', { className: 'kv-label', text: 'Init SL' }), el('span', { text: t.initialStopLossPrice ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5' })]),
+            t.exitMode === 'RSI2_SMA5'
+              ? el('div', {}, [el('span', { className: 'kv-label', text: 'Exit Target' }), el('span', { text: t.sma5Price ? `SMA5 ${fmtPrice(t.sma5Price)}` : 'SMA(5) Exit' })])
+              : el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
+            el('div', {}, [el('span', { className: 'kv-label', text: 'Exit' }), el('span', { text: fmtPrice(t.exitPrice) })])
+          ]),
+      el('div', { className: 'trade-foot mono' }, [
+        el('span', { text: `Peak ${fmtPrice(t.bestPriceSeen)} • ${durationText}` }),
+        el('button', {
+          type: 'button',
+          className: 'btn-detail',
+          text: expanded ? 'Hide Details ▴' : 'Details ▾',
+          onClick: () => {
+            if (expanded) ui.expandedTrades.delete(t.id); else ui.expandedTrades.add(t.id);
+            rerender();
+          }
+        })
+      ]),
+      expanded && buildTradeDrawer(t, refPrice)
+    ]);
+  }
+
+  function renderTradesMatrix(root, filtered, conflictSyms, priceMap, rerender) {
+    root.className = 'trades-list mode-stack';
+    const systems = getSystems();
+
+    // Group trades by symbol -> systemCode (prefer OPEN trade, else newest)
+    const rowMap = new Map();
+    for (const t of filtered) {
+      if (!rowMap.has(t.symbol)) {
+        rowMap.set(t.symbol, { symbol: t.symbol, assetClass: t.assetClass, cells: new Map(), worstPnl: Infinity, bestPnl: -Infinity, newestTs: 0 });
+      }
+      const row = rowMap.get(t.symbol);
+      const pnl = getTradePnl(t, priceMap);
+      row.worstPnl = Math.min(row.worstPnl, pnl);
+      row.bestPnl = Math.max(row.bestPnl, pnl);
+      row.newestTs = Math.max(row.newestTs, t.closedAtMs ?? t.openedAtMs);
+
+      const prev = row.cells.get(t.systemCode);
+      if (!prev) {
+        row.cells.set(t.systemCode, { trade: t, count: 1, wins: pnl > 0 ? 1 : 0, losses: pnl < 0 ? 1 : 0, sumPnl: pnl });
+      } else {
+        prev.count++;
+        if (pnl > 0) prev.wins++; else if (pnl < 0) prev.losses++;
+        prev.sumPnl += pnl;
+        const prevOpen = prev.trade.status === 'OPEN';
+        const curOpen = t.status === 'OPEN';
+        if ((curOpen && !prevOpen) || (curOpen === prevOpen && (t.closedAtMs ?? t.openedAtMs) > (prev.trade.closedAtMs ?? prev.trade.openedAtMs))) {
+          prev.trade = t;
+        }
+      }
+    }
+
+    const rows = [...rowMap.values()].sort((a, b) => {
+      if (ui.tradesSort === 'worst') return a.worstPnl - b.worstPnl;
+      if (ui.tradesSort === 'best') return b.bestPnl - a.bestPnl;
+      if (ui.tradesSort === 'symbol') return a.symbol.localeCompare(b.symbol);
+      return b.newestTs - a.newestTs;
+    });
+
+    const theadRow = el('tr', {}, [
+      el('th', { className: 'sticky-col', text: 'Counter' }),
+      el('th', { className: 'num', text: 'Price' }),
+      ...systems.map((sys) => {
+        const sysTrades = filtered.filter((t) => t.systemCode === sys.code);
+        const avg = sysTrades.length ? sysTrades.reduce((s, t) => s + getTradePnl(t, priceMap), 0) / sysTrades.length : null;
+        return el('th', {}, [
+          el('span', { text: sys.label }),
+          el('span', {
+            className: `matrix-th-sub mono ${avg == null ? 'neu' : pnlClass(avg)}`,
+            text: sysTrades.length ? `${sysTrades.length} · Avg ${fmtPct(avg)}` : '0'
+          })
+        ]);
+      })
+    ]);
+
+    const tbody = el('tbody');
+    const colSpan = 2 + systems.length;
+
+    for (const row of rows) {
+      const price = priceMap.get(row.symbol) ?? 0;
+      const isConflict = conflictSyms.has(row.symbol);
+      const hasNews = Array.isArray(ui.state?.news) && ui.state.news.some((n) => Array.isArray(n.symbols) && n.symbols.includes(row.symbol));
+
+      let selectedInRow = null;
+      const tr = el('tr', { className: 'matrix-row' }, [
+        el('td', { className: 'sticky-col' }, [
+          el('div', { className: 'matrix-sym-wrap' }, [
+            el('span', { className: 'matrix-sym', text: row.symbol }),
+            isConflict && el('span', { className: 'pill pill-amber', text: 'SPLIT' }),
+            hasNews && el('span', { className: 'pill pill-sky', text: 'NEWS' })
+          ]),
+          ui.market === 'ALL' && el('span', { className: 'matrix-sub', text: row.assetClass === 'CRYPTO' ? 'Crypto' : 'US Stock' })
+        ]),
+        el('td', { className: 'num mono', text: fmtPrice(price) }),
+        ...systems.map((sys) => {
+          const cell = row.cells.get(sys.code);
+          if (!cell) return el('td', { className: 'matrix-cell-empty', text: '—' });
+          const t = cell.trade;
+          const isOpen = t.status === 'OPEN';
+          const isLong = t.direction === 'LONG_BIAS';
+          const refP = isOpen ? price : t.exitPrice;
+          const pnl = ui.statusFilter === 'RESOLVED' && cell.count > 1 ? cell.sumPnl : getTradePnl(t, priceMap);
+          const rMult = getTradeR(t, Number(refP));
+          const slProx = getSlProximityPct(t, refP);
+          const isRunner = isOpen && isTp2HitOnOpen(t, price);
+          const isSelected = ui.selectedMatrixTradeId === t.id;
+          if (isSelected) selectedInRow = { trade: t, refPrice: refP, cell };
+
+          let cellCls = 'matrix-cell-neu';
+          if (isRunner) cellCls = 'matrix-cell-runner';
+          else if (pnl >= 0.05) cellCls = 'matrix-cell-win';
+          else if (slProx != null && slProx >= 75) cellCls = 'matrix-cell-risk';
+          else if (pnl <= -0.05) cellCls = 'matrix-cell-loss';
+          if (isSelected) cellCls += ' matrix-cell-selected';
+
+          const metaText = ui.statusFilter === 'RESOLVED' && cell.count > 1
+            ? `${cell.wins}W/${cell.losses}L`
+            : isRunner
+              ? '10% RUN'
+              : (slProx != null && slProx >= 60 ? `${Math.round(slProx)}% SL` : (rMult != null ? fmtR(rMult) : (isOpen ? 'OPEN' : t.status)));
+
+          return el('td', {}, el('button', {
+            type: 'button',
+            className: `matrix-cell-btn ${cellCls}`,
+            'aria-expanded': isSelected ? 'true' : 'false',
+            onClick: () => {
+              ui.selectedMatrixTradeId = isSelected ? null : t.id;
+              rerender();
+            }
+          }, [
+            el('div', { className: 'matrix-cell-top' }, [
+              el('span', { className: isLong ? 'pos' : 'neg', text: isLong ? 'LONG' : 'SHORT' }),
+              cell.count > 1 && el('span', { className: 'neu mono', text: `×${cell.count}` })
+            ]),
+            el('div', { className: `matrix-cell-pnl mono ${pnlClass(pnl)}`, text: fmtPct(pnl) }),
+            el('div', { className: 'matrix-cell-meta mono' }, [
+              el('span', { text: metaText }),
+              el('span', { text: isSelected ? '▴' : '▾' })
+            ])
+          ]));
+        })
+      ]);
+      tbody.appendChild(tr);
+
+      if (selectedInRow) {
+        const t = selectedInRow.trade;
+        const refP = selectedInRow.refPrice;
+        const isOpen = t.status === 'OPEN';
+        const isLong = t.direction === 'LONG_BIAS';
+        const pnl = getTradePnl(t, priceMap);
+        const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
+
+        tbody.appendChild(el('tr', { className: 'matrix-drawer-row' }, el('td', { colSpan }, el('div', { className: 'matrix-drawer-inner' }, [
+          el('div', { className: 'matrix-drawer-head' }, [
+            el('div', { className: 'matrix-drawer-id' }, [
+              el('span', { className: 'trade-symbol', text: t.symbol }),
+              el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
+              el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
+              statusBadge(t, refP),
+              el('span', { className: `mono ${pnlClass(pnl)}`, style: { fontWeight: '800' }, text: fmtPct(pnl) }),
+              el('span', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${isOpen ? `Live ${fmtPrice(refP)}` : `Exit ${fmtPrice(refP)}`}` })
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'btn-detail',
+              text: 'Close ✕',
+              onClick: () => { ui.selectedMatrixTradeId = null; rerender(); }
+            })
+          ]),
+          isOpen
+            ? buildTpProgressStrip(t, refP)
+            : el('div', { className: 'closed-meta-row mono' }, [
+                el('div', {}, [el('span', { className: 'kv-label', text: 'Init SL' }), el('span', { text: t.initialStopLossPrice ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5' })]),
+                t.exitMode === 'RSI2_SMA5'
+                  ? el('div', {}, [el('span', { className: 'kv-label', text: 'Exit Target' }), el('span', { text: t.sma5Price ? `SMA5 ${fmtPrice(t.sma5Price)}` : 'SMA(5) Exit' })])
+                  : el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
+                el('div', {}, [el('span', { className: 'kv-label', text: 'Exit' }), el('span', { text: fmtPrice(t.exitPrice) })])
+              ]),
+          buildTradeDrawer(t, refP)
+        ]))));
+      }
+    }
+
+    root.appendChild(el('div', { className: 'table-scroll' }, el('table', { className: 'matrix-table' }, [
+      el('thead', {}, theadRow),
+      tbody
+    ])));
+    root.appendChild(el('div', {
+      className: 'matrix-drawer-hint',
+      text: 'Tap any colored cell to expand the live SL → TP1 → TP2 progress bar, mini chart, SL history & news context.'
+    }));
+  }
+
+  function renderTradesByStrategy(root, filtered, priceMap, rerender) {
+    root.className = 'trades-list mode-stack';
+    const systems = getSystems();
+    for (const sys of systems) {
+      if (ui.system !== 'ALL' && ui.system !== sys.code) continue;
+      const list = sortTrades(filtered.filter((t) => t.systemCode === sys.code), priceMap);
+      const sysMeta = SYSTEM_META[sys.code] ?? { pill: 'pill-muted' };
+      const avg = list.length ? list.reduce((s, t) => s + getTradePnl(t, priceMap), 0) / list.length : null;
+      const openCount = list.filter((t) => t.status === 'OPEN').length;
+      const collapsed = ui.collapsedStrategies.has(sys.code) || list.length === 0;
+
+      const body = !collapsed && list.length
+        ? el('div', { className: 'strat-group-body' }, list.map((t) => buildTradeCard(t, priceMap, rerender)))
+        : null;
+
+      root.appendChild(el('section', { className: 'strat-group' }, [
+        el('button', {
+          type: 'button',
+          className: 'strat-group-head',
+          onClick: () => {
+            if (!list.length) return;
+            if (ui.collapsedStrategies.has(sys.code)) ui.collapsedStrategies.delete(sys.code);
+            else ui.collapsedStrategies.add(sys.code);
+            rerender();
+          }
+        }, [
+          el('div', { className: 'strat-group-title' }, [
+            el('span', { className: `pill ${sysMeta.pill}`, text: sys.label }),
+            el('span', { text: sys.fullName || sys.label }),
+            el('span', { className: 'strat-group-sub', text: `${openCount} open • ${list.length} total` })
+          ]),
+          el('div', { className: 'strat-group-meta mono' }, [
+            avg != null && el('span', { className: pnlClass(avg), text: `Avg ${fmtPct(avg)}` }),
+            el('span', { className: 'neu', text: list.length ? (collapsed ? '▾' : '▴') : '—' })
+          ])
+        ]),
+        body
+      ]));
+    }
+  }
+
+  function renderTradesByCounter(root, filtered, conflictSyms, priceMap, rerender) {
+    root.className = 'trades-list mode-stack';
+    const bySym = new Map();
+    for (const t of filtered) {
+      if (!bySym.has(t.symbol)) bySym.set(t.symbol, []);
+      bySym.get(t.symbol).push(t);
+    }
+
+    const groups = [...bySym.entries()].map(([symbol, list]) => {
+      const sorted = list.sort((a, b) => SYSTEM_ORDER.indexOf(a.systemCode) - SYSTEM_ORDER.indexOf(b.systemCode));
+      const net = sorted.reduce((s, t) => s + getTradePnl(t, priceMap), 0);
+      const worst = Math.min(...sorted.map((t) => getTradePnl(t, priceMap)));
+      const best = Math.max(...sorted.map((t) => getTradePnl(t, priceMap)));
+      const newest = Math.max(...sorted.map((t) => t.closedAtMs ?? t.openedAtMs));
+      const openLongs = sorted.filter((t) => t.status === 'OPEN' && t.direction === 'LONG_BIAS').length;
+      const openShorts = sorted.filter((t) => t.status === 'OPEN' && t.direction === 'SHORT_BIAS').length;
+      return { symbol, assetClass: sorted[0].assetClass, list: sorted, net, worst, best, newest, openLongs, openShorts };
+    }).sort((a, b) => {
+      if (ui.tradesSort === 'worst') return a.worst - b.worst;
+      if (ui.tradesSort === 'best') return b.best - a.best;
+      if (ui.tradesSort === 'symbol') return a.symbol.localeCompare(b.symbol);
+      return b.newest - a.newest;
+    });
+
+    const grid = el('div', { className: 'counter-grid' });
+    const now = Date.now();
+    for (const g of groups) {
+      const isConflict = conflictSyms.has(g.symbol);
+      const price = priceMap.get(g.symbol) ?? 0;
+      const hasNews = Array.isArray(ui.state?.news) && ui.state.news.some((n) => Array.isArray(n.symbols) && n.symbols.includes(g.symbol));
+
+      grid.appendChild(el('article', { className: `counter-card${isConflict ? ' is-conflict' : ''}` }, [
+        el('div', { className: 'counter-card-head' }, [
+          el('div', { className: 'counter-card-id' }, [
+            el('span', { className: 'trade-symbol', text: g.symbol }),
+            el('span', { className: 'subtitle mono', text: fmtPrice(price) }),
+            isConflict && el('span', { className: 'pill pill-amber', text: `CONFLICT ${g.openLongs}L/${g.openShorts}S` }),
+            hasNews && el('span', { className: 'pill pill-sky', text: 'NEWS' })
+          ]),
+          el('div', { className: 'counter-card-net mono' }, [
+            el('div', { className: pnlClass(g.net), style: { fontWeight: '800', fontSize: '13.5px' }, text: `Net ${fmtPct(g.net)}` }),
+            el('div', { className: 'matrix-sub', text: `${g.list.length} trade${g.list.length === 1 ? '' : 's'}` })
+          ])
+        ]),
+        ...g.list.map((t) => {
+          const isOpen = t.status === 'OPEN';
+          const isLong = t.direction === 'LONG_BIAS';
+          const refP = isOpen ? price : t.exitPrice;
+          const pnl = getTradePnl(t, priceMap);
+          const rMult = getTradeR(t, Number(refP));
+          const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
+          const expanded = ui.expandedTrades.has(t.id);
+          return el('div', { className: 'counter-row' }, [
+            el('div', { className: 'counter-row-top' }, [
+              el('div', { className: 'counter-row-badges' }, [
+                el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
+                el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
+                statusBadge(t, refP)
+              ]),
+              el('div', { className: 'counter-row-pnl mono' }, [
+                rMult != null && el('span', { className: `trade-r ${pnlClass(rMult)}`, text: fmtR(rMult) }),
+                el('span', { className: pnlClass(pnl), style: { fontWeight: '800', fontSize: '13px' }, text: fmtPct(pnl) })
+              ])
+            ]),
+            isOpen ? buildTpProgressStrip(t, refP) : el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → Exit ${fmtPrice(t.exitPrice)}` }),
+            el('div', { className: 'trade-foot mono' }, [
+              el('span', { text: isOpen ? `Open ${fmtDuration(now - t.openedAtMs)}` : `Held ${fmtDuration((t.closedAtMs ?? now) - t.openedAtMs)}` }),
+              el('button', {
+                type: 'button',
+                className: 'btn-detail',
+                text: expanded ? 'Hide ▴' : 'Details ▾',
+                onClick: () => {
+                  if (expanded) ui.expandedTrades.delete(t.id); else ui.expandedTrades.add(t.id);
+                  rerender();
+                }
+              })
+            ]),
+            expanded && buildTradeDrawer(t, refP)
+          ]);
+        })
+      ]));
+    }
+    root.appendChild(grid);
+  }
+
+  function renderTrades(scopedTrades, priceMap) {
+    // Sync active chips, layout segmented toggle, and sort select
+    document.querySelectorAll('[data-status]').forEach((c) => c.classList.toggle('active', c.dataset.status === ui.statusFilter));
+    document.querySelectorAll('[data-layout]').forEach((c) => c.classList.toggle('active', c.dataset.layout === ui.tradesLayout));
+    const sortEl = $('tradesSortSelect');
+    if (sortEl && sortEl.value !== ui.tradesSort) sortEl.value = ui.tradesSort;
+
+    const conflictSyms = getConflictSymbols(scopedTrades);
+    const conflictBadge = $('conflictsChipCount');
+    if (conflictBadge) {
+      conflictBadge.textContent = `${conflictSyms.size}`;
+      conflictBadge.classList.toggle('hidden', conflictSyms.size === 0);
+    }
+
+    const filtered = scopedTrades.filter((t) => {
+      if (ui.statusFilter === 'ALL') return true;
+      if (ui.statusFilter === 'OPEN') return t.status === 'OPEN';
+      if (ui.statusFilter === 'RUNNERS') return t.status === 'OPEN' && isTp2HitOnOpen(t, priceMap.get(t.symbol));
+      if (ui.statusFilter === 'CONFLICTS') return t.status === 'OPEN' && conflictSyms.has(t.symbol);
+      return t.status !== 'OPEN';
+    });
+
+    const uniqueSyms = new Set(filtered.map((t) => t.symbol)).size;
+    $('tradesCountLabel').textContent = `${filtered.length} trade${filtered.length === 1 ? '' : 's'} across ${uniqueSyms} counter${uniqueSyms === 1 ? '' : 's'}${conflictSyms.size ? ` • ${conflictSyms.size} split` : ''}`;
+
     const root = $('tradesList');
     clear(root);
-
     if (!filtered.length) {
+      root.className = 'trades-list mode-stack';
       root.appendChild(el('div', { className: 'empty-state', text: 'No matching paper trades in this filter yet.' }));
       return;
     }
 
-    const now = Date.now();
-    for (const t of filtered) {
-      const isOpen = t.status === 'OPEN';
-      const isLong = t.direction === 'LONG_BIAS';
-      const liveRef = priceMap.get(t.symbol);
-      const refPrice = isOpen ? liveRef : t.exitPrice;
-      const pnl = getTradePnl(t, priceMap);
-      const rMult = getTradeR(t, Number(refPrice));
-      const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
-      const liveTick = isOpen && ui.livePrices.has(t.symbol);
-      const cross = getLiveCrossState(t, liveRef);
-      const expanded = ui.expandedTrades.has(t.id);
-
-      let cardBorder = '';
-      if (cross === 'TP2_RUNNER' || cross === 'PENDING_TP2' || (!isOpen && pnl > 0.1)) cardBorder = ' border-win';
-      else if (cross === 'PENDING_SL' || (!isOpen && pnl < -0.1)) cardBorder = ' border-loss';
-      else if (cross === 'TP1_RUNNER') cardBorder = ' border-tp1';
-
-      const durationText = isOpen
-        ? `Open ${fmtDuration(now - t.openedAtMs)}`
-        : `Held ${fmtDuration((t.closedAtMs ?? now) - t.openedAtMs)}`;
-
-      root.appendChild(el('article', { className: `trade-card${cardBorder}` }, [
-        el('div', { className: 'trade-top' }, [
-          el('div', { className: 'trade-id-block' }, [
-            el('div', { className: 'trade-id-row' }, [
-              el('span', { className: 'trade-symbol', text: t.symbol }),
-              ui.market === 'ALL' && el('span', { className: 'pill pill-muted', text: t.assetClass === 'CRYPTO' ? 'CRYPTO' : 'STOCK' }),
-              el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
-              el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
-              statusBadge(t, liveRef),
-              t.entryMacroPause && el('span', { className: 'pill pill-rose', text: 'EVENT' }),
-              Array.isArray(t.entryNewsTags) && t.entryNewsTags.includes('EARNINGS_SOON') && el('span', { className: 'pill pill-amber', text: 'EARN' }),
-              Array.isArray(ui.state?.news) && ui.state.news.some((n) => Array.isArray(n.symbols) && n.symbols.includes(t.symbol)) && el('span', { className: 'pill pill-sky', text: 'NEWS' })
-            ]),
-            el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${isOpen ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
-          ]),
-          el('div', { className: 'trade-pnl-col' }, [
-            el('div', { className: `trade-pnl mono ${pnlClass(pnl)}`, text: fmtPct(pnl) }),
-            rMult != null && el('div', { className: `trade-r mono ${pnlClass(rMult)}`, text: fmtR(rMult) })
-          ])
-        ]),
-        // Requirement #2: Hide live progress bar on closed trades!
-        isOpen
-          ? buildTpProgressStrip(t, refPrice)
-          : el('div', { className: 'closed-meta-row mono' }, [
-              el('div', {}, [el('span', { className: 'kv-label', text: 'Init SL' }), el('span', { text: t.initialStopLossPrice ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5' })]),
-              t.exitMode === 'RSI2_SMA5'
-                ? el('div', {}, [el('span', { className: 'kv-label', text: 'Exit Target' }), el('span', { text: t.sma5Price ? `SMA5 ${fmtPrice(t.sma5Price)}` : 'SMA(5) Exit' })])
-                : el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
-              el('div', {}, [el('span', { className: 'kv-label', text: 'Exit' }), el('span', { text: fmtPrice(t.exitPrice) })])
-            ]),
-        el('div', { className: 'trade-foot mono' }, [
-          el('span', { text: `Peak ${fmtPrice(t.bestPriceSeen)} • ${durationText}` }),
-          el('button', {
-            type: 'button',
-            className: 'btn-detail',
-            text: expanded ? 'Hide Details ▴' : 'Details ▾',
-            onClick: () => {
-              if (expanded) ui.expandedTrades.delete(t.id); else ui.expandedTrades.add(t.id);
-              renderTrades(scopedTrades, priceMap);
-            }
-          })
-        ]),
-        expanded && buildTradeDrawer(t, refPrice)
-      ]));
+    const rerender = () => renderTrades(scopedTrades, priceMap);
+    if (ui.tradesLayout === 'matrix') {
+      renderTradesMatrix(root, filtered, conflictSyms, priceMap, rerender);
+    } else if (ui.tradesLayout === 'strategy') {
+      renderTradesByStrategy(root, filtered, priceMap, rerender);
+    } else {
+      renderTradesByCounter(root, filtered, conflictSyms, priceMap, rerender);
     }
   }
 
@@ -1707,7 +2078,6 @@
   document.querySelectorAll('[data-status]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.statusFilter = btn.dataset.status;
-      document.querySelectorAll('[data-status]').forEach((c) => c.classList.toggle('active', c === btn));
       if (ui.state) {
         const pm = getLivePriceMap();
         const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
@@ -1715,6 +2085,30 @@
       }
     });
   });
+
+  document.querySelectorAll('[data-layout]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.tradesLayout = btn.dataset.layout;
+      try { localStorage.setItem('qp_trades_layout', ui.tradesLayout); } catch {}
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderTrades(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm);
+      }
+    });
+  });
+
+  const sortSelect = $('tradesSortSelect');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', (e) => {
+      ui.tradesSort = e.target.value;
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderTrades(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm);
+      }
+    });
+  }
 
   document.querySelectorAll('[data-breakdown]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -69,8 +69,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 12px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .brand {
@@ -78,10 +81,10 @@ html, body {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 210px;
 }
 
-.brand-copy { min-width: 0; }
+.brand-copy { min-width: 0; flex: 1; }
 
 .brand-mark {
   width: 40px;
@@ -914,5 +917,402 @@ h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
 .headline-mini-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sky); }
 .headline-mini-link { font-size: 11.5px; color: var(--text); text-decoration: none; line-height: 1.35; }
 .headline-mini-link:hover { color: var(--gold); text-decoration: underline; }
+
+/* Trades Layout Toolbar (Matrix / Strategy / Counter) */
+.chip-badge {
+  background: var(--amber);
+  color: #0A0B0E;
+  min-width: 16px;
+  height: 16px;
+  font-size: 9px;
+}
+
+.trades-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.layout-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 7px;
+  padding: 6px 12px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn:hover { color: var(--text); }
+
+.seg-btn.active {
+  background: var(--gold);
+  color: #0A0B0E;
+  box-shadow: 0 2px 10px rgba(245, 197, 66, 0.25);
+}
+
+.sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sort-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.sort-select {
+  appearance: none;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 26px 6px 10px;
+  min-height: 34px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.sort-select:focus { outline: none; border-color: var(--gold); }
+
+/* Single-column wrapper when Matrix / Strategy / Counter mode owns the grid */
+.trades-list.mode-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Matrix Heatmap */
+.matrix-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.matrix-table th,
+.matrix-table td {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.matrix-table th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.025);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.matrix-table thead .sticky-col {
+  background: #1B1F29;
+  z-index: 2;
+}
+
+.matrix-th-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.matrix-table tbody tr.matrix-row:hover td { background: rgba(255, 255, 255, 0.02); }
+.matrix-table tbody tr.matrix-row:hover td.sticky-col { background: #1C202A; }
+.matrix-table tbody tr:last-child td { border-bottom: none; }
+
+.matrix-sym-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.matrix-sym { font-weight: 800; color: var(--text); font-size: 12.5px; }
+.matrix-sub { display: block; font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+.matrix-cell-empty {
+  color: var(--text-dim);
+  text-align: center !important;
+  font-size: 12px;
+}
+
+.matrix-cell-btn {
+  width: 100%;
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 0.12s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.matrix-cell-btn:hover { filter: brightness(1.1); border-color: var(--border-strong); }
+
+.matrix-cell-win {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.matrix-cell-loss {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+.matrix-cell-risk {
+  background: rgba(244, 63, 94, 0.27);
+  border-color: rgba(244, 63, 94, 0.65);
+}
+
+.matrix-cell-runner {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(245, 197, 66, 0.18) 100%);
+  border-color: rgba(245, 197, 66, 0.55);
+}
+
+.matrix-cell-neu {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border);
+}
+
+.matrix-cell-selected {
+  outline: 2px solid var(--gold);
+  outline-offset: -1px;
+}
+
+.matrix-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.matrix-cell-pnl {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.matrix-cell-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.matrix-drawer-row td {
+  background: rgba(245, 197, 66, 0.04);
+  border-bottom: 1px solid rgba(245, 197, 66, 0.28);
+  padding: 12px;
+}
+
+.matrix-drawer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.matrix-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.matrix-drawer-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.matrix-drawer-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 7px 10px 2px;
+}
+
+/* Strategy Swimlane Groups */
+.strat-group {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.strat-group-head {
+  width: 100%;
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.strat-group-head:hover { background: rgba(255, 255, 255, 0.05); }
+
+.strat-group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 13.5px;
+}
+
+.strat-group-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.strat-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.strat-group-body {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 820px) {
+  .strat-group-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Counter Grouped Cards */
+.counter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 860px) {
+  .counter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.counter-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.counter-card.is-conflict {
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+
+.counter-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.counter-card-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.counter-card-net {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.counter-row {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.counter-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.counter-row-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.counter-row-pnl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
 
 .footer { margin-top: 22px; text-align: center; font-size: 11px; color: var(--text-dim); }
