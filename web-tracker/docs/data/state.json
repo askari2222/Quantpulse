@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 1798876847978,
+  "updatedAtMs": 1798877109154,
   "invertS2": true,
   "systems": [
     {
@@ -33,16 +33,16 @@
       "symbol": "BTCUSDT",
       "name": "Bitcoin",
       "assetClass": "CRYPTO",
-      "price": 46750.84,
+      "price": 46916.22,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
       "adx": 20.5,
       "derivatives": {
-        "fundingRatePct": 0.0054,
-        "oiUsd": 2267982864,
-        "oiChange24hPct": -5.26,
+        "fundingRatePct": 0.0055,
+        "oiUsd": 2269578397,
+        "oiChange24hPct": -5.19,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -51,17 +51,17 @@
       "systems": [
         {
           "code": "S1_INST",
-          "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bull 2/4: CRT Sweep + SMC Trigger (R:R 1.55)",
-          "blockReason": "Only 2/4 factors (need 3+)"
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Bull 3/4: Wick Zone + CRT Sweep + SMC Trigger (R:R 2.33)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
-          "bias": "LONG_BIAS",
+          "bias": "WAIT",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
-          "blockReason": ""
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
@@ -83,16 +83,16 @@
       "symbol": "ETHUSDT",
       "name": "Ethereum",
       "assetClass": "CRYPTO",
-      "price": 1519.58,
+      "price": 1524.21,
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
       "adx": 17.7,
       "derivatives": {
-        "fundingRatePct": 0.0003,
-        "oiUsd": 1271037616,
-        "oiChange24hPct": -2.23,
+        "fundingRatePct": 0.0002,
+        "oiUsd": 1274936522,
+        "oiChange24hPct": -1.93,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -133,16 +133,16 @@
       "symbol": "XRPUSDT",
       "name": "XRP",
       "assetClass": "CRYPTO",
-      "price": 0.7154,
+      "price": 0.7161,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "BEAR_TREND",
       "adx": 26.5,
       "derivatives": {
-        "fundingRatePct": -0.0022,
-        "oiUsd": 68617195,
-        "oiChange24hPct": -6.65,
+        "fundingRatePct": -0.0021,
+        "oiUsd": 68327205,
+        "oiChange24hPct": -7.05,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -183,16 +183,16 @@
       "symbol": "ADAUSDT",
       "name": "Cardano",
       "assetClass": "CRYPTO",
-      "price": 0.1182,
+      "price": 0.11751,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
       "adx": 16.1,
       "derivatives": {
-        "fundingRatePct": -0.036,
-        "oiUsd": 23348081,
-        "oiChange24hPct": -3.18,
+        "fundingRatePct": -0.0369,
+        "oiUsd": 23386278,
+        "oiChange24hPct": -3.02,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "CROWDED_SHORT",
         "source": "OKX Swap"
@@ -208,10 +208,10 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "LONG_BIAS",
-          "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
-          "blockReason": ""
+          "bias": "WAIT",
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
@@ -233,16 +233,16 @@
       "symbol": "LINKUSDT",
       "name": "Chainlink",
       "assetClass": "CRYPTO",
-      "price": 7.04,
+      "price": 7.044,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
       "adx": 15.2,
       "derivatives": {
-        "fundingRatePct": 0.0072,
-        "oiUsd": 20053819,
-        "oiChange24hPct": -0.78,
+        "fundingRatePct": 0.0073,
+        "oiUsd": 20023167,
+        "oiChange24hPct": -0.93,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -260,7 +260,7 @@
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.77)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.75)",
           "blockReason": ""
         },
         {
@@ -283,16 +283,16 @@
       "symbol": "SOLUSDT",
       "name": "Solana",
       "assetClass": "CRYPTO",
-      "price": 57.2,
+      "price": 57.28,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
       "adx": 17.4,
       "derivatives": {
-        "fundingRatePct": -0.0037,
-        "oiUsd": 214709781,
-        "oiChange24hPct": 0.19,
+        "fundingRatePct": -0.0036,
+        "oiUsd": 214820941,
+        "oiChange24hPct": 0.25,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -308,10 +308,10 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "LONG_BIAS",
+          "bias": "WAIT",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.53)",
-          "blockReason": ""
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
@@ -333,7 +333,7 @@
       "symbol": "LTCUSDT",
       "name": "Litecoin",
       "assetClass": "CRYPTO",
-      "price": 38.08,
+      "price": 38.09,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -341,8 +341,8 @@
       "adx": 20.6,
       "derivatives": {
         "fundingRatePct": 0.0002,
-        "oiUsd": 21129782,
-        "oiChange24hPct": -3.64,
+        "oiUsd": 21101145,
+        "oiChange24hPct": -3.77,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -360,7 +360,7 @@
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.08)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.07)",
           "blockReason": ""
         },
         {
@@ -390,9 +390,9 @@
       "regime": "BEAR_TREND",
       "adx": 22.9,
       "derivatives": {
-        "fundingRatePct": 0.0016,
-        "oiUsd": 5351265,
-        "oiChange24hPct": -4.05,
+        "fundingRatePct": 0.0017,
+        "oiUsd": 5353145,
+        "oiChange24hPct": -4.01,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -433,7 +433,7 @@
       "symbol": "ZECUSDT",
       "name": "Zcash",
       "assetClass": "CRYPTO",
-      "price": 886.6,
+      "price": 894.6,
       "trend1d": "BULLISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -441,8 +441,8 @@
       "adx": 45.2,
       "derivatives": {
         "fundingRatePct": 0.01,
-        "oiUsd": 212619838,
-        "oiChange24hPct": -3.85,
+        "oiUsd": 211539619,
+        "oiChange24hPct": -4.33,
         "nextFundingMs": 1798905600000,
         "crowdingFlag": "NEUTRAL",
         "source": "OKX Swap"
@@ -475,7 +475,7 @@
           "bias": "WAIT",
           "scorePct": 80,
           "reason": "Weighted Bear score 80/100, EMA200 + VP + ATR 4.62%",
-          "blockReason": "Price above macro EMA200"
+          "blockReason": "Price above macro EMA200 • Volume Profile POC/HVN filter blocked"
         }
       ]
     },
@@ -1967,7 +1967,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1992,7 +1992,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2017,7 +2017,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2042,7 +2042,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2067,7 +2067,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2092,7 +2092,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2117,7 +2117,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2142,7 +2142,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2167,7 +2167,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2192,7 +2192,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2217,7 +2217,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2242,7 +2242,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2267,7 +2267,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2292,7 +2292,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2317,7 +2317,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2342,7 +2342,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2367,7 +2367,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2392,7 +2392,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2417,7 +2417,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2442,7 +2442,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2467,7 +2467,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2529,10 +2529,10 @@
       "target2Price": 1646.7353616203577,
       "bestPriceSeen": 1553.2,
       "worstPriceSeen": 1513.76,
-      "unrealizedPnlPct": -1.595850032152673,
+      "unrealizedPnlPct": -1.295108896871119,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2559,8 +2559,8 @@
         1527.42,
         1527.99,
         1522.66,
-        1519.58,
-        1519.58
+        1524.21,
+        1524.21
       ]
     },
     {
@@ -2576,10 +2576,10 @@
       "target2Price": 1401.2676147993293,
       "bestPriceSeen": 1513.76,
       "worstPriceSeen": 1553.2,
-      "unrealizedPnlPct": 0.9958500321526729,
+      "unrealizedPnlPct": 0.6951088968711189,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2606,8 +2606,8 @@
         1527.42,
         1527.99,
         1522.66,
-        1519.58,
-        1519.58
+        1524.21,
+        1524.21
       ]
     },
     {
@@ -2623,10 +2623,10 @@
       "target2Price": 0.7669065056271949,
       "bestPriceSeen": 0.7251,
       "worstPriceSeen": 0.7145,
-      "unrealizedPnlPct": -1.569666022633175,
+      "unrealizedPnlPct": -1.4730609991719656,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2653,8 +2653,8 @@
         0.7181,
         0.7184,
         0.7156,
-        0.7154,
-        0.7154
+        0.7161,
+        0.7161
       ]
     },
     {
@@ -2670,10 +2670,10 @@
       "target2Price": 0.6686292814428985,
       "bestPriceSeen": 0.7145,
       "worstPriceSeen": 0.7251,
-      "unrealizedPnlPct": 0.9696660226331748,
+      "unrealizedPnlPct": 0.8730609991719656,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2700,8 +2700,8 @@
         0.7181,
         0.7184,
         0.7156,
-        0.7154,
-        0.7154
+        0.7161,
+        0.7161
       ]
     },
     {
@@ -2715,12 +2715,12 @@
       "stopLossPrice": 0.12657857193603989,
       "target1Price": 0.1128377134991382,
       "target2Price": 0.1077185701599003,
-      "bestPriceSeen": 0.1182,
+      "bestPriceSeen": 0.11744,
       "worstPriceSeen": 0.12149,
-      "unrealizedPnlPct": 2.167200264048194,
+      "unrealizedPnlPct": 2.736554171136234,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2747,8 +2747,8 @@
         0.1194,
         0.11943,
         0.11834,
-        0.1182,
-        0.1182
+        0.11751,
+        0.11751
       ]
     },
     {
@@ -2764,10 +2764,10 @@
       "target2Price": 6.38651455317316,
       "bestPriceSeen": 7.037,
       "worstPriceSeen": 7.216,
-      "unrealizedPnlPct": 1.0867488443759659,
+      "unrealizedPnlPct": 1.0307185880375491,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2794,8 +2794,8 @@
         7.084,
         7.104,
         7.04,
-        7.04,
-        7.04
+        7.044,
+        7.044
       ]
     },
     {
@@ -2811,10 +2811,10 @@
       "target2Price": 52.46282019897788,
       "bestPriceSeen": 57.16,
       "worstPriceSeen": 58.31,
-      "unrealizedPnlPct": 0.8577674097114127,
+      "unrealizedPnlPct": 0.7195265249697536,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2841,8 +2841,8 @@
         57.49,
         57.6,
         57.26,
-        57.2,
-        57.2
+        57.28,
+        57.28
       ]
     },
     {
@@ -2858,10 +2858,10 @@
       "target2Price": 35.44125343162249,
       "bestPriceSeen": 37.92,
       "worstPriceSeen": 38.99,
-      "unrealizedPnlPct": 1.807969151670952,
+      "unrealizedPnlPct": 1.7822622107969026,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2888,8 +2888,8 @@
         38.36,
         38.44,
         38.08,
-        38.08,
-        38.08
+        38.09,
+        38.09
       ]
     },
     {
@@ -2908,7 +2908,7 @@
       "unrealizedPnlPct": 0.5212560386473329,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2999,15 +2999,15 @@
         46976.03,
         46854.98,
         46789.92,
-        46750.84,
-        46750.84
+        46916.22,
+        46916.22
       ],
       "bestPriceSeen": 47400,
       "worstPriceSeen": 46700,
-      "unrealizedPnlPct": -1.217414082105885,
+      "unrealizedPnlPct": -0.8669117583165842,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3071,15 +3071,15 @@
         46976.03,
         46854.98,
         46789.92,
-        46750.84,
-        46750.84
+        46916.22,
+        46916.22
       ],
       "bestPriceSeen": 46700,
       "worstPriceSeen": 47400,
-      "unrealizedPnlPct": 0.6174140821058848,
+      "unrealizedPnlPct": 0.2669117583165841,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3143,15 +3143,15 @@
         1527.99,
         1523.4,
         1522.66,
-        1519.58,
-        1519.58
+        1524.21,
+        1524.21
       ],
       "bestPriceSeen": 1513.76,
       "worstPriceSeen": 1551.73,
-      "unrealizedPnlPct": 1.5251358353307534,
+      "unrealizedPnlPct": 1.2260073780712282,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3215,15 +3215,15 @@
         0.11943,
         0.1187,
         0.11834,
-        0.1182,
-        0.1182
+        0.11751,
+        0.11751
       ],
       "bestPriceSeen": 0.12149,
-      "worstPriceSeen": 0.1182,
-      "unrealizedPnlPct": -2.5170747849106565,
+      "worstPriceSeen": 0.11744,
+      "unrealizedPnlPct": -3.0878888153540682,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3287,15 +3287,15 @@
         7.104,
         7.104,
         7.04,
-        7.04,
-        7.04
+        7.044,
+        7.044
       ],
       "bestPriceSeen": 7.037,
       "worstPriceSeen": 7.216,
-      "unrealizedPnlPct": 1.6362028137623654,
+      "unrealizedPnlPct": 1.5804847471792822,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3359,15 +3359,15 @@
         57.6,
         57.42,
         57.26,
-        57.2,
-        57.2
+        57.28,
+        57.28
       ],
       "bestPriceSeen": 57.16,
       "worstPriceSeen": 58.28,
-      "unrealizedPnlPct": 1.3337059329320649,
+      "unrealizedPnlPct": 1.19613069647463,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3431,15 +3431,15 @@
         57.6,
         57.42,
         57.26,
-        57.2,
-        57.2
+        57.28,
+        57.28
       ],
       "bestPriceSeen": 58.28,
       "worstPriceSeen": 57.16,
-      "unrealizedPnlPct": -1.933705932932065,
+      "unrealizedPnlPct": -1.7961306964746302,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3511,7 +3511,7 @@
       "unrealizedPnlPct": -0.8136654390385626,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3560,7 +3560,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798856062635,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3609,7 +3609,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798856062635,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3658,7 +3658,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798856062635,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3721,15 +3721,15 @@
         0.7184,
         0.7179,
         0.7156,
-        0.7154,
-        0.7154
+        0.7161,
+        0.7161
       ],
       "bestPriceSeen": 0.7145,
       "worstPriceSeen": 0.7246,
-      "unrealizedPnlPct": 0.8058888581697548,
+      "unrealizedPnlPct": 0.7091235830799121,
       "realizedPnlPct": null,
       "openedAtMs": 1798861066888,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3860,15 +3860,15 @@
         7.104,
         7.104,
         7.04,
-        7.04,
-        7.04
+        7.044,
+        7.044
       ],
       "bestPriceSeen": 7.12,
       "worstPriceSeen": 7.037,
-      "unrealizedPnlPct": -1.0192215484416889,
+      "unrealizedPnlPct": -0.9628120152305825,
       "realizedPnlPct": null,
       "openedAtMs": 1798868508267,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3926,15 +3926,15 @@
         38.44,
         38.22,
         38.08,
-        38.08,
-        38.08
+        38.09,
+        38.09
       ],
       "bestPriceSeen": 38.49,
       "worstPriceSeen": 38.03,
-      "unrealizedPnlPct": -0.6923620193565228,
+      "unrealizedPnlPct": -0.6662045513994075,
       "realizedPnlPct": null,
       "openedAtMs": 1798869664065,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -4017,15 +4017,15 @@
         46976.03,
         46854.98,
         46789.92,
-        46750.84,
-        46750.84
+        46916.22,
+        46916.22
       ],
       "bestPriceSeen": 46700,
       "worstPriceSeen": 47052.56,
-      "unrealizedPnlPct": 0.3161053012436623,
+      "unrealizedPnlPct": -0.0354628952910051,
       "realizedPnlPct": null,
       "openedAtMs": 1798870547700,
-      "lastCheckedAtMs": 1798876847978,
+      "lastCheckedAtMs": 1798877109154,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -4160,7 +4160,7 @@
       },
       {
         "t": 1798876847978,
-        "p": 46750.84
+        "p": 46916.22
       }
     ]
   },
@@ -4175,7 +4175,7 @@
       "utcIso": "2027-01-13T13:30:00Z",
       "note": "8:30 AM ET",
       "timestampMs": 1799847000000,
-      "hoursAway": 269.5,
+      "hoursAway": 269.4,
       "inWindow": false
     },
     "upcomingEvents": [
@@ -4186,7 +4186,7 @@
         "utcIso": "2027-01-13T13:30:00Z",
         "note": "8:30 AM ET",
         "timestampMs": 1799847000000,
-        "hoursAway": 269.5,
+        "hoursAway": 269.4,
         "inWindow": false
       },
       {
@@ -4196,7 +4196,7 @@
         "utcIso": "2027-01-27T19:00:00Z",
         "note": "2:00 PM ET",
         "timestampMs": 1801076400000,
-        "hoursAway": 611,
+        "hoursAway": 610.9,
         "inWindow": false
       },
       {
@@ -4206,7 +4206,7 @@
         "utcIso": "2027-02-11T13:30:00Z",
         "note": "8:30 AM ET",
         "timestampMs": 1802352600000,
-        "hoursAway": 965.5,
+        "hoursAway": 965.4,
         "inWindow": false
       },
       {
@@ -4216,7 +4216,7 @@
         "utcIso": "2027-03-10T13:30:00Z",
         "note": "8:30 AM ET",
         "timestampMs": 1804685400000,
-        "hoursAway": 1613.5,
+        "hoursAway": 1613.4,
         "inWindow": false
       },
       {
@@ -4226,7 +4226,7 @@
         "utcIso": "2027-03-17T18:00:00Z",
         "note": "2:00 PM ET (SEP)",
         "timestampMs": 1805306400000,
-        "hoursAway": 1786,
+        "hoursAway": 1785.9,
         "inWindow": false
       },
       {
@@ -4236,11 +4236,11 @@
         "utcIso": "2027-04-13T12:30:00Z",
         "note": "8:30 AM ET",
         "timestampMs": 1807619400000,
-        "hoursAway": 2428.5,
+        "hoursAway": 2428.4,
         "inWindow": false
       }
     ],
-    "updatedAtMs": 1798876847978
+    "updatedAtMs": 1798877109154
   },
   "news": [
     {
@@ -4644,6 +4644,18 @@
       "affectsOpen": true
     },
     {
+      "title": "Bitcoin ETFs draw $156m as December outflows top $1.5b - Crypto News",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBmaXFqRlQzMFM0cWFZUE9KQnVMamIybGthblZNRjZiUG12ZldjSVhYTHIydDNpbFpWZWdTLVJqTE5kMDJKY1ptR2M0dFF3Ni10LUdDS2JkNGJoUmxuUjNnZnhMN0haSC1faG84LURBcGdGWWdfNndwaWFydw?oc=5",
+      "source": "Crypto News",
+      "publishedAtMs": 1798876825000,
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "tags": [],
+      "severity": "INFO",
+      "affectsOpen": true
+    },
+    {
       "title": "Prediction: Jensen Huang Will Be Out as Nvidia's CEO Again By the End of 2027",
       "url": "https://www.fool.com/investing/2027/01/02/prediction-jensen-huang-will-be-out-as-nvidia-s-ceo-again-by-the-end-of-2027/?.tsrc=rss",
       "source": "Yahoo Finance",
@@ -4771,18 +4783,6 @@
       "publishedAtMs": 1798839909000,
       "symbols": [
         "BTCUSDT"
-      ],
-      "tags": [],
-      "severity": "INFO",
-      "affectsOpen": true
-    },
-    {
-      "title": "Apple (AAPL) Stock Could Be 31% Overvalued After Memory Cost Warning",
-      "url": "https://finance.yahoo.com/markets/stocks/articles/apple-aapl-stock-could-31-210645981.html?.tsrc=rss",
-      "source": "Yahoo Finance",
-      "publishedAtMs": 1798837605000,
-      "symbols": [
-        "AAPL"
       ],
       "tags": [],
       "severity": "INFO",
