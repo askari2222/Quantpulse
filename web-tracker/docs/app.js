@@ -84,7 +84,9 @@
     statusFilter: 'OPEN',  // 'ALL' | 'OPEN' | 'RUNNERS' | 'CONFLICTS' | 'RESOLVED'
     tradesLayout: savedTradesLayout, // 'matrix' | 'strategy' | 'counter'
     tradesSort: 'worst',   // 'worst' | 'best' | 'newest' | 'symbol'
-    breakdown: 'direction',// 'direction' | 'symbol' | 'regime' | 'news'
+    breakdown: 'direction',// 'direction' | 'symbol' | 'combo' | 'regime' | 'news'
+    comboWindow: 'day',    // 'day' | 'week' | 'month' | 'all'
+    comboMetric: 'net',    // 'net' | 'closed'
     newsFilter: 'ALL',     // 'ALL' | 'OPEN' | 'HIGH' | 'MACRO' | 'EARNINGS' | 'SEC'
     search: '',
     expandedTrades: new Set(),
@@ -792,11 +794,179 @@
     }
   }
 
+  const COMBO_WINDOW_MS = {
+    day: 24 * 3600_000,
+    week: 7 * 24 * 3600_000,
+    month: 30 * 24 * 3600_000,
+    all: Infinity
+  };
+
+  function computeComboLeaderboard(trades, windowKey, metricKey, priceMap, nowMs = Date.now()) {
+    const span = COMBO_WINDOW_MS[windowKey] ?? Infinity;
+    const cutoff = Number.isFinite(span) ? nowMs - span : -Infinity;
+    const groups = new Map();
+
+    for (const t of trades) {
+      const isOpen = t.status === 'OPEN';
+      if (isOpen && metricKey === 'closed') continue;
+      if (!isOpen && Number(t.closedAtMs ?? t.openedAtMs ?? 0) < cutoff) continue;
+
+      const key = `${t.systemCode}|${t.symbol}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          systemCode: t.systemCode,
+          symbol: t.symbol,
+          assetClass: t.assetClass,
+          trades: []
+        });
+      }
+      groups.get(key).trades.push(t);
+    }
+
+    const rows = [];
+    for (const g of groups.values()) {
+      const m = computeMetrics(g.trades, priceMap);
+      const closedSum = g.trades
+        .filter((t) => t.status !== 'OPEN' && Number.isFinite(Number(t.realizedPnlPct)))
+        .reduce((s, t) => s + Number(t.realizedPnlPct), 0);
+      const netTotal = closedSum + m.openPnlSum;
+      const score = metricKey === 'closed' ? closedSum : netTotal;
+      rows.push({ ...g, m, closedSum, netTotal, score });
+    }
+
+    rows.sort((a, b) => {
+      if (Math.abs(b.score - a.score) > 1e-9) return b.score - a.score;
+      return b.m.total - a.m.total;
+    });
+    return rows;
+  }
+
+  function renderComboWinnersStrip(scopedTrades, priceMap) {
+    const strip = $('comboWinnersStrip');
+    if (!strip) return;
+    clear(strip);
+
+    const nowMs = Date.now();
+    const specs = [
+      { key: 'day', title: 'Best Combo • Day (24h)' },
+      { key: 'week', title: 'Best Combo • Week (7d)' },
+      { key: 'month', title: 'Best Combo • Month (30d)' }
+    ];
+
+    for (const sp of specs) {
+      const list = computeComboLeaderboard(scopedTrades, sp.key, ui.comboMetric, priceMap, nowMs);
+      const top = list[0] ?? null;
+      const isSelected = ui.breakdown === 'combo' && ui.comboWindow === sp.key;
+      const card = el('button', {
+        type: 'button',
+        className: `combo-win-card${isSelected ? ' is-active' : ''}`,
+        onClick: () => {
+          ui.breakdown = 'combo';
+          ui.comboWindow = sp.key;
+          document.querySelectorAll('[data-breakdown]').forEach((c) => c.classList.toggle('active', c.dataset.breakdown === 'combo'));
+          if (ui.state) {
+            const pm = getLivePriceMap();
+            const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+            renderBreakdowns(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm, getBtcBenchmark(pm));
+          }
+        }
+      });
+
+      if (!top) {
+        card.appendChild(el('div', { className: 'combo-win-head' }, [
+          el('span', { className: 'combo-win-period', text: sp.title }),
+          el('span', { className: 'pill pill-muted', text: ui.comboMetric === 'closed' ? 'CLOSED' : 'NET' })
+        ]));
+        card.appendChild(el('div', { className: 'combo-win-main' }, [
+          el('span', { className: 'combo-win-title neu', text: 'No trades in window' }),
+          el('span', { className: 'combo-win-pnl mono neu', text: '—' })
+        ]));
+        card.appendChild(el('div', { className: 'combo-win-sub', text: 'Tap to inspect Strategy × Pair table' }));
+      } else {
+        const sysMeta = SYSTEM_META[top.systemCode] ?? { pill: 'pill-muted' };
+        const metricVal = ui.comboMetric === 'closed' ? top.closedSum : top.netTotal;
+        const splitTxt = ui.comboMetric === 'closed'
+          ? `${top.m.closedCount} closed • ${top.m.wins}W/${top.m.losses}L`
+          : `Closed ${fmtPct(top.closedSum)} • Open ${fmtPct(top.m.openPnlSum)} (${top.m.openCount}o)`;
+        card.appendChild(el('div', { className: 'combo-win-head' }, [
+          el('span', { className: 'combo-win-period', text: sp.title }),
+          el('span', { className: 'pill pill-muted', text: top.assetClass === 'CRYPTO' ? 'CRYPTO' : 'STOCK' })
+        ]));
+        card.appendChild(el('div', { className: 'combo-win-main' }, [
+          el('div', { className: 'combo-win-title' }, [
+            el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(top.systemCode) }),
+            el('span', { text: top.symbol })
+          ]),
+          el('span', { className: `combo-win-pnl mono ${pnlClass(metricVal)}`, text: fmtPct(metricVal) })
+        ]));
+        card.appendChild(el('div', { className: 'combo-win-sub mono', text: `${splitTxt} • ${list.length} combos` }));
+      }
+      strip.appendChild(card);
+    }
+  }
+
   function renderBreakdowns(scopedTrades, priceMap, btc) {
+    renderComboWinnersStrip(scopedTrades, priceMap);
+
+    const toolbar = $('comboToolbar');
+    if (toolbar) toolbar.classList.toggle('hidden', ui.breakdown !== 'combo');
+    document.querySelectorAll('[data-combo-window]').forEach((c) => c.classList.toggle('active', c.dataset.comboWindow === ui.comboWindow));
+    document.querySelectorAll('[data-combo-metric]').forEach((c) => c.classList.toggle('active', c.dataset.comboMetric === ui.comboMetric));
+
     const head = $('breakdownHead');
     const body = $('breakdownBody');
     clear(head);
     clear(body);
+
+    if (ui.breakdown === 'combo') {
+      const winLabel = ui.comboWindow === 'day' ? 'Last 24 Hours'
+        : ui.comboWindow === 'week' ? 'Last 7 Days'
+          : ui.comboWindow === 'month' ? 'Last 30 Days'
+            : 'All Time';
+      const metricLabel = ui.comboMetric === 'closed' ? 'Closed realized profit only' : 'Closed realized + live open PnL';
+      $('breakdownSub').textContent = `Strategy × Pair Leaderboard • ${winLabel} • ${metricLabel}`;
+
+      head.appendChild(el('tr', {}, [
+        el('th', { className: 'sticky-col', text: 'Strategy × Pair' }),
+        el('th', { text: 'Market' }),
+        el('th', { className: 'num', text: 'Trades' }),
+        el('th', { className: 'num', text: 'W / L' }),
+        el('th', { className: 'num', text: 'WR%' }),
+        el('th', { className: 'num', text: 'Closed %' }),
+        el('th', { className: 'num', text: 'Open %' }),
+        el('th', { className: 'num', text: 'Net Profit %' }),
+        el('th', { className: 'num', text: 'PF' })
+      ]));
+
+      const rows = computeComboLeaderboard(scopedTrades, ui.comboWindow, ui.comboMetric, priceMap);
+      if (!rows.length) {
+        body.appendChild(el('tr', {}, el('td', { colspan: '9', className: 'neu', style: { textAlign: 'center', padding: '18px' }, text: 'No matching Strategy × Pair trades in this timeframe yet.' })));
+        return;
+      }
+
+      rows.forEach((r, idx) => {
+        const { m } = r;
+        const sysMeta = SYSTEM_META[r.systemCode] ?? { pill: 'pill-muted' };
+        const pf = m.closedCount ? (m.pf === Infinity ? '∞' : m.pf.toFixed(2)) : '—';
+        body.appendChild(el('tr', {}, [
+          el('td', { className: 'sticky-col' }, el('div', { className: 'combo-cell-stack' }, [
+            el('span', { className: `combo-rank mono${idx < 3 ? ' top' : ''}`, text: `#${idx + 1}` }),
+            el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(r.systemCode) }),
+            el('span', { className: 'asset-sym', text: r.symbol })
+          ])),
+          el('td', {}, el('span', { className: 'pill pill-muted', text: r.assetClass === 'CRYPTO' ? 'CRYPTO' : 'STOCK' })),
+          el('td', { className: 'num mono', text: `${m.total} (${m.openCount}o)` }),
+          el('td', { className: 'num mono', text: m.closedCount ? `${m.wins}/${m.losses}` : '—' }),
+          el('td', { className: 'num mono', text: m.closedCount ? `${m.wr.toFixed(0)}%` : '—' }),
+          el('td', { className: `num mono ${m.closedCount ? pnlClass(r.closedSum) : 'neu'}`, text: m.closedCount ? fmtPct(r.closedSum) : '—' }),
+          el('td', { className: `num mono ${m.openCount ? pnlClass(m.openPnlSum) : 'neu'}`, text: m.openCount ? fmtPct(m.openPnlSum) : '—' }),
+          el('td', { className: `num mono ${pnlClass(r.score)}`, style: { fontWeight: '800' }, text: fmtPct(r.score) }),
+          el('td', { className: 'num mono', text: pf })
+        ]));
+      });
+      return;
+    }
 
     const colTitle = ui.breakdown === 'direction' ? 'Direction'
       : ui.breakdown === 'symbol' ? 'Symbol'
@@ -804,7 +974,7 @@
           : 'Market Regime';
     $('breakdownSub').textContent = btc
       ? `Benchmark BTC Buy-and-Hold: ${fmtPct(btc.retPct)} (from ${fmtPrice(btc.startPrice)})`
-      : 'Long/Short, Symbol, Market Regime, and News/Event stats';
+      : 'Long/Short, Symbol, Strategy × Pair, Market Regime, and News/Event stats';
 
     head.appendChild(el('tr', {}, [
       el('th', { className: 'sticky-col', text: colTitle }),
@@ -2114,6 +2284,28 @@
     btn.addEventListener('click', () => {
       ui.breakdown = btn.dataset.breakdown;
       document.querySelectorAll('[data-breakdown]').forEach((c) => c.classList.toggle('active', c === btn));
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderBreakdowns(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm, getBtcBenchmark(pm));
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-combo-window]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.comboWindow = btn.dataset.comboWindow;
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderBreakdowns(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm, getBtcBenchmark(pm));
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-combo-metric]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.comboMetric = btn.dataset.comboMetric;
       if (ui.state) {
         const pm = getLivePriceMap();
         const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);

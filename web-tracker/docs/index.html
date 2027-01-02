@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="shell">
@@ -121,10 +121,27 @@
             <div class="chip-row" role="group" aria-label="Breakdown mode">
               <button type="button" class="chip active" data-breakdown="direction">Long / Short</button>
               <button type="button" class="chip" data-breakdown="symbol">By Symbol</button>
+              <button type="button" class="chip" data-breakdown="combo">Strategy × Pair</button>
               <button type="button" class="chip" data-breakdown="regime">By Regime</button>
               <button type="button" class="chip" data-breakdown="news">News / Event</button>
             </div>
           </div>
+
+          <div id="comboWinnersStrip" class="combo-winners-strip" aria-label="Top Strategy and Pair combos by Day, Week, and Month"></div>
+
+          <div id="comboToolbar" class="combo-toolbar hidden">
+            <div class="layout-seg" role="group" aria-label="Combo timeframe window">
+              <button type="button" class="seg-btn active" data-combo-window="day">Day (24h)</button>
+              <button type="button" class="seg-btn" data-combo-window="week">Week (7d)</button>
+              <button type="button" class="seg-btn" data-combo-window="month">Month (30d)</button>
+              <button type="button" class="seg-btn" data-combo-window="all">All Time</button>
+            </div>
+            <div class="chip-row" role="group" aria-label="Combo profit mode">
+              <button type="button" class="chip active" data-combo-metric="net">Closed + Open</button>
+              <button type="button" class="chip" data-combo-metric="closed">Closed Only</button>
+            </div>
+          </div>
+
           <div class="table-scroll">
             <table class="breakdown-table">
               <thead id="breakdownHead"></thead>
@@ -280,6 +297,6 @@
     </footer>
   </div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

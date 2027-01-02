@@ -1315,4 +1315,112 @@ h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
   flex-shrink: 0;
 }
 
+/* Top Strategy x Pair Combo Spotlight & Controls */
+.combo-winners-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 720px) {
+  .combo-winners-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.combo-win-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.combo-win-card:hover {
+  border-color: var(--gold);
+  background: var(--card-hover);
+}
+
+.combo-win-card.is-active {
+  border-color: rgba(245, 197, 66, 0.7);
+  background: linear-gradient(135deg, rgba(245, 197, 66, 0.11) 0%, transparent 65%), var(--card);
+}
+
+.combo-win-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.combo-win-period {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+}
+
+.combo-win-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.combo-win-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.combo-win-pnl {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.combo-win-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.combo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.combo-cell-stack {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.combo-rank {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-dim);
+  min-width: 22px;
+}
+
+.combo-rank.top { color: var(--gold); }
+
 .footer { margin-top: 22px; text-align: center; font-size: 11px; color: var(--text-dim); }
