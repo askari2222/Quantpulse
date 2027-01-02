@@ -7,17 +7,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">Q</div>
-        <div>
+        <div class="brand-copy">
           <div class="brand-title-row">
             <h1>QuantPulse</h1>
-            <span class="pill pill-gold" id="modeBadge">PAPER • 24/7</span>
+            <span class="pill pill-gold" id="modeBadge">PAPER</span>
             <span class="pill pill-sky hidden" id="s2ModeBadge">S2 INV</span>
             <span class="pill pill-muted hidden" id="liveBadge" title="Browser live crypto spot feed">
               <span class="live-dot" aria-hidden="true"></span>
@@ -32,23 +32,36 @@
       </button>
     </header>
 
+    <div id="bannerError" class="banner banner-error hidden" role="alert"></div>
+    <div id="bannerStale" class="banner banner-warn hidden" role="status">
+      <div class="banner-row">
+        <span id="staleText">Cloud scan is delayed.</span>
+        <a
+          class="banner-link"
+          href="https://github.com/askari2222/Quantpulse/actions/workflows/quantpulse-web-tracker.yml"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Run Scan ↗</a>
+      </div>
+    </div>
+    <div id="bannerEmpty" class="banner banner-info hidden">
+      No scan data yet. In GitHub, open <strong>Actions → QuantPulse 24/7 Web Tracker → Run workflow</strong> to populate your first live snapshot.
+    </div>
+
     <nav class="market-tabs" role="tablist" aria-label="Market filter">
       <button type="button" class="tab active" data-market="ALL" role="tab" aria-selected="true">All Markets</button>
       <button type="button" class="tab" data-market="CRYPTO" role="tab" aria-selected="false">Crypto</button>
       <button type="button" class="tab" data-market="US_STOCK" role="tab" aria-selected="false">US Stocks</button>
     </nav>
 
-    <div id="bannerError" class="banner banner-error hidden" role="alert"></div>
-    <div id="bannerEmpty" class="banner banner-info hidden">
-      No scan data yet. In GitHub, open <strong>Actions → QuantPulse 24/7 Web Tracker → Run workflow</strong> to populate your first live snapshot.
-    </div>
+    <section class="hero-strip" id="heroStrip" aria-label="Portfolio summary"></section>
 
     <main class="grid">
       <section class="panel span-full" aria-labelledby="leaderboardHeading">
         <div class="panel-head">
           <div>
             <h2 id="leaderboardHeading">4-System Leaderboard</h2>
-            <p class="panel-sub">Tap a system to filter equity focus, stats, and trades</p>
+            <p class="panel-sub">Ranked by closed return (or live open PnL before first close) • Tap to filter</p>
           </div>
           <button type="button" class="btn-ghost hidden" id="clearSystemBtn">Show All Systems</button>
         </div>
@@ -58,13 +71,13 @@
       <section class="panel span-left" aria-labelledby="equityHeading">
         <div class="panel-head">
           <div>
-            <h2 id="equityHeading">Compounded Equity Curve</h2>
-            <p class="panel-sub">Indexed from 100.0 (closed trades, net of fees &amp; slippage)</p>
+            <h2 id="equityHeading">Equity &amp; Open Exposure</h2>
+            <p class="panel-sub" id="equitySubLabel">Indexed from 100.0 (closed trades, net of fees &amp; slippage)</p>
           </div>
         </div>
         <div class="chart-wrap">
           <canvas id="equityCanvas" aria-label="4-system equity curve chart"></canvas>
-          <div id="equityEmpty" class="chart-empty hidden">Closed trades will plot here automatically.</div>
+          <div id="openPreviewWrap" class="open-preview hidden" aria-label="Live open PnL comparison"></div>
         </div>
         <div id="equityLegend" class="legend"></div>
       </section>
@@ -112,7 +125,7 @@
           <table class="scanner-table">
             <thead>
               <tr>
-                <th>Asset</th>
+                <th class="sticky-col">Asset</th>
                 <th class="num">Price</th>
                 <th>1D</th>
                 <th>4H</th>
@@ -134,6 +147,6 @@
     </footer>
   </div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

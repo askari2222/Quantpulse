@@ -44,5 +44,6 @@ On your phone, open that link in Chrome/Safari and tap **Add to Home Screen** so
 ## Quick Settings
 - **Toggle S2 Inversion:** Open `web-tracker/scripts/scan.mjs` and change `INVERT_S2 = true;` to `false` if you want raw S2 signals again.
 - **Add/remove symbols:** Edit `CRYPTO_PAIRS` or `STOCK_PAIRS` in `web-tracker/scripts/scan.mjs`.
-- **Change scan frequency:** Edit `'*/30 * * * *'` in `.github/workflows/quantpulse-web-tracker.yml` (e.g. `'0 * * * *'` for hourly).
+- **Change scan frequency:** Edit `'7,22,37,52 * * * *'` in `.github/workflows/quantpulse-web-tracker.yml` (off-peak minutes avoid queue drops).
+- **If GitHub's free schedule ever skips runs:** GitHub's built-in cron can delay or skip runs under load. You can trigger the same workflow on exact 15-minute intervals for free using [cron-job.org](https://cron-job.org) (POST to GitHub's `workflow_dispatch` endpoint with a fine-grained token scoped only to **Actions: Read & write** on this repo).
 - **Note on future AI Studio pushes:** Since GitHub Actions saves live trade history into `web-tracker/docs/data/state.json` on GitHub, be careful not to overwrite that file when pushing future changes from AI Studio.

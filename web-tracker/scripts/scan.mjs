@@ -344,14 +344,23 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   ];
 }
 
-// ===== 50/50 TP1->TP2 TRACKER WITH TRAILING STOP-LOSS =====
+// ===== 50/40/10 TP1->TP2->RUNNER TRACKER WITH TRAILING STOP-LOSS =====
 function netReturnPct(isLong, entry, exit) {
   const gross = isLong ? ((exit - entry) / entry) * 100 : ((entry - exit) / entry) * 100;
   return gross - RT_COST_PCT;
 }
 
-function blendedReturn(isLong, entry, tp1, exitOrPrice, tp1Hit) {
-  return tp1Hit ? 0.5 * netReturnPct(isLong, entry, tp1) + 0.5 * netReturnPct(isLong, entry, exitOrPrice) : netReturnPct(isLong, entry, exitOrPrice);
+function blendedReturn(isLong, entry, tp1, tp2, exitOrPrice, tp1Hit, tp2Hit) {
+  if (tp2Hit) {
+    return 0.5 * netReturnPct(isLong, entry, tp1)
+      + 0.4 * netReturnPct(isLong, entry, tp2)
+      + 0.1 * netReturnPct(isLong, entry, exitOrPrice);
+  }
+  if (tp1Hit) {
+    return 0.5 * netReturnPct(isLong, entry, tp1)
+      + 0.5 * netReturnPct(isLong, entry, exitOrPrice);
+  }
+  return netReturnPct(isLong, entry, exitOrPrice);
 }
 
 function protectedSl(isLong, entry, sl, tp1, tp2, best) {
@@ -360,13 +369,23 @@ function protectedSl(isLong, entry, sl, tp1, tp2, best) {
   const fav = Math.max(0, isLong ? best - entry : entry - best);
   const prog = fav / tp1Dist;
   const feeBuf = RT_COST_PCT / 100 + 0.001;
-  const extra = Math.abs(tp2 - tp1);
+  const extraRaw = Math.abs(tp2 - tp1);
+  const extra = extraRaw > 1e-9 ? extraRaw : tp1Dist * 0.6;
+
+  // Past TP2: keep 10% runner alive with locked profit floor & trailing stop (no TP2 ceiling)
+  if (fav >= tp1Dist + extraRaw - 1e-9 && extraRaw > 1e-9) {
+    const floor = isLong ? tp1 + 0.5 * extra : tp1 - 0.5 * extra;
+    const trail = isLong ? best - 0.65 * extra : best + 0.65 * extra;
+    const cand = isLong ? Math.max(floor, trail) : Math.min(floor, trail);
+    return isLong ? Math.max(sl, cand) : Math.min(sl, cand);
+  }
+
   let cand = null;
-  if (extra > 1e-9 && fav >= tp1Dist + 0.5 * extra) cand = tp1;
+  if (extraRaw > 1e-9 && fav >= tp1Dist + 0.5 * extraRaw) cand = tp1;
   else if (prog >= 0.78) cand = isLong ? entry + 0.45 * tp1Dist : entry - 0.45 * tp1Dist;
   else if (prog >= 0.55) cand = isLong ? entry * (1 + feeBuf) : entry * (1 - feeBuf);
   if (cand == null) return sl;
-  const cap = extra > 1e-9 && prog >= 1 ? (isLong ? tp2 * 0.998 : tp2 * 1.002) : (isLong ? tp1 * 0.998 : tp1 * 1.002);
+  const cap = extraRaw > 1e-9 && prog >= 1 ? (isLong ? tp2 * 0.998 : tp2 * 1.002) : (isLong ? tp1 * 0.998 : tp1 * 1.002);
   return isLong ? Math.min(cap, Math.max(sl, cand)) : Math.max(cap, Math.min(sl, cand));
 }
 
@@ -380,6 +399,7 @@ function updateOpenTrade(t, bars, livePrice, now) {
   let best = t.bestPriceSeen;
   let worst = t.worstPriceSeen;
   let tp1Hit = isLong ? best >= t.target1Price - 1e-9 : best <= t.target1Price + 1e-9;
+  let tp2Hit = isLong ? best >= t.target2Price - 1e-9 : best <= t.target2Price + 1e-9;
   let sl = protectedSl(isLong, t.entryPrice, t.stopLossPrice, t.target1Price, t.target2Price, best);
 
   for (const b of bars) {
@@ -387,15 +407,16 @@ function updateOpenTrade(t, bars, livePrice, now) {
     const hitSl = isLong ? b.low <= sl : b.high >= sl;
     if (hitSl) {
       worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
-      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, sl, tp1Hit);
-      return { ...t, status: tp1Hit ? 'HIT_TP1' : stopStatus(net), stopLossPrice: sl, closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, sl, tp1Hit, tp2Hit);
+      const status = tp2Hit ? 'HIT_TP2' : tp1Hit ? 'HIT_TP1' : stopStatus(net);
+      return { ...t, status, stopLossPrice: sl, closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
     }
     best = isLong ? Math.max(best, b.high) : Math.min(best, b.low);
     worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
-    if (isLong ? b.high >= t.target1Price : b.low <= t.target1Price) tp1Hit = true;
-    if (isLong ? b.high >= t.target2Price : b.low <= t.target2Price) {
-      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, true);
-      return { ...t, status: 'HIT_TP2', stopLossPrice: sl, closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: t.target2Price, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+    if (isLong ? b.high >= t.target1Price - 1e-9 : b.low <= t.target1Price + 1e-9) tp1Hit = true;
+    if (isLong ? b.high >= t.target2Price - 1e-9 : b.low <= t.target2Price + 1e-9) {
+      tp1Hit = true;
+      tp2Hit = true;
     }
     sl = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
   }
@@ -403,24 +424,25 @@ function updateOpenTrade(t, bars, livePrice, now) {
   if (livePrice > 0) {
     worst = isLong ? Math.min(worst, livePrice) : Math.max(worst, livePrice);
     if (isLong ? livePrice <= sl : livePrice >= sl) {
-      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, sl, tp1Hit);
-      return { ...t, status: tp1Hit ? 'HIT_TP1' : stopStatus(net), stopLossPrice: sl, closedAtMs: now, exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, sl, tp1Hit, tp2Hit);
+      const status = tp2Hit ? 'HIT_TP2' : tp1Hit ? 'HIT_TP1' : stopStatus(net);
+      return { ...t, status, stopLossPrice: sl, closedAtMs: now, exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
     }
     best = isLong ? Math.max(best, livePrice) : Math.min(best, livePrice);
-    if (isLong ? livePrice >= t.target1Price : livePrice <= t.target1Price) tp1Hit = true;
-    if (isLong ? livePrice >= t.target2Price : livePrice <= t.target2Price) {
-      const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, true);
-      return { ...t, status: 'HIT_TP2', stopLossPrice: sl, closedAtMs: now, exitPrice: t.target2Price, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+    if (isLong ? livePrice >= t.target1Price - 1e-9 : livePrice <= t.target1Price + 1e-9) tp1Hit = true;
+    if (isLong ? livePrice >= t.target2Price - 1e-9 : livePrice <= t.target2Price + 1e-9) {
+      tp1Hit = true;
+      tp2Hit = true;
     }
     sl = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
   }
 
   if (now - t.openedAtMs >= MAX_HOLD_MS && livePrice > 0) {
-    const net = blendedReturn(isLong, t.entryPrice, t.target1Price, livePrice, tp1Hit);
-    return { ...t, status: 'EXPIRED', stopLossPrice: sl, closedAtMs: now, exitPrice: livePrice, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+    const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, livePrice, tp1Hit, tp2Hit);
+    return { ...t, status: tp2Hit ? 'HIT_TP2' : 'EXPIRED', stopLossPrice: sl, closedAtMs: now, exitPrice: livePrice, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
   }
 
-  const unreal = livePrice > 0 ? blendedReturn(isLong, t.entryPrice, t.target1Price, livePrice, tp1Hit) : t.unrealizedPnlPct;
+  const unreal = livePrice > 0 ? blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, livePrice, tp1Hit, tp2Hit) : t.unrealizedPnlPct;
   return { ...t, stopLossPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: unreal, lastCheckedAtMs: now };
 }
 
