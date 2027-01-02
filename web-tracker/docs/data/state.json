@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 1798832647512,
+  "updatedAtMs": 1798849120588,
   "invertS2": true,
   "systems": [
     {
@@ -27,21 +27,21 @@
       "tfs": "4H / 1D"
     }
   ],
-  "nextTradeId": 33,
+  "nextTradeId": 42,
   "assets": [
     {
       "symbol": "BTCUSDT",
       "name": "Bitcoin",
       "assetClass": "CRYPTO",
-      "price": 49141.06,
+      "price": 46941.66,
       "trend1d": "BEARISH",
-      "trend4h": "NEUTRAL",
+      "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
-          "bias": "SHORT_BIAS",
-          "scorePct": 100
+          "bias": "WAIT",
+          "scorePct": 50
         },
         {
           "code": "S2_VWAP",
@@ -56,7 +56,7 @@
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 80
+          "scorePct": 95
         }
       ]
     },
@@ -64,10 +64,10 @@
       "symbol": "ETHUSDT",
       "name": "Ethereum",
       "assetClass": "CRYPTO",
-      "price": 1614.93,
+      "price": 1539.53,
       "trend1d": "NEUTRAL",
-      "trend4h": "BULLISH",
-      "trend1h": "BULLISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -76,18 +76,18 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
+          "bias": "LONG_BIAS",
           "scorePct": 75
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30
+          "scorePct": 55
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 62
+          "bias": "SHORT_BIAS",
+          "scorePct": 95
         }
       ]
     },
@@ -95,10 +95,10 @@
       "symbol": "XRPUSDT",
       "name": "XRP",
       "assetClass": "CRYPTO",
-      "price": 0.7527,
+      "price": 0.7246,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
-      "trend1h": "NEUTRAL",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -107,18 +107,18 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
+          "bias": "LONG_BIAS",
           "scorePct": 75
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 40
+          "scorePct": 65
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "SHORT_BIAS",
+          "scorePct": 79
         }
       ]
     },
@@ -126,10 +126,10 @@
       "symbol": "ADAUSDT",
       "name": "Cardano",
       "assetClass": "CRYPTO",
-      "price": 0.1278,
+      "price": 0.12119,
       "trend1d": "BEARISH",
-      "trend4h": "BULLISH",
-      "trend1h": "BULLISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -144,12 +144,12 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 80
+          "scorePct": 55
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "SHORT_BIAS",
+          "scorePct": 95
         }
       ]
     },
@@ -157,10 +157,10 @@
       "symbol": "LINKUSDT",
       "name": "Chainlink",
       "assetClass": "CRYPTO",
-      "price": 7.544,
+      "price": 7.139,
       "trend1d": "BEARISH",
-      "trend4h": "NEUTRAL",
-      "trend1h": "BULLISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -169,18 +169,18 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "SHORT_BIAS",
+          "bias": "LONG_BIAS",
           "scorePct": 75
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30
+          "scorePct": 55
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 49
+          "bias": "SHORT_BIAS",
+          "scorePct": 95
         }
       ]
     },
@@ -188,10 +188,10 @@
       "symbol": "SOLUSDT",
       "name": "Solana",
       "assetClass": "CRYPTO",
-      "price": 60.93,
+      "price": 57.87,
       "trend1d": "BEARISH",
-      "trend4h": "BULLISH",
-      "trend1h": "BULLISH",
+      "trend4h": "NEUTRAL",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -210,8 +210,8 @@
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 62
+          "bias": "SHORT_BIAS",
+          "scorePct": 95
         }
       ]
     },
@@ -219,10 +219,10 @@
       "symbol": "LTCUSDT",
       "name": "Litecoin",
       "assetClass": "CRYPTO",
-      "price": 40.55,
+      "price": 38.9,
       "trend1d": "BEARISH",
-      "trend4h": "NEUTRAL",
-      "trend1h": "BULLISH",
+      "trend4h": "BEARISH",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
@@ -231,18 +231,18 @@
         },
         {
           "code": "S2_VWAP",
-          "bias": "SHORT_BIAS",
+          "bias": "WAIT",
           "scorePct": 75
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 60
+          "scorePct": 55
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "SHORT_BIAS",
+          "scorePct": 87
         }
       ]
     },
@@ -250,15 +250,15 @@
       "symbol": "XLMUSDT",
       "name": "Stellar",
       "assetClass": "CRYPTO",
-      "price": 0.10818,
+      "price": 0.1035,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
-      "trend1h": "NEUTRAL",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 50
         },
         {
           "code": "S2_VWAP",
@@ -268,12 +268,12 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 40
+          "scorePct": 65
         },
         {
           "code": "S4_SCORE",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "SHORT_BIAS",
+          "scorePct": 74
         }
       ]
     },
@@ -281,14 +281,14 @@
       "symbol": "ZECUSDT",
       "name": "Zcash",
       "assetClass": "CRYPTO",
-      "price": 1033.4,
+      "price": 995.1,
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
-      "trend1h": "BULLISH",
+      "trend1h": "BEARISH",
       "systems": [
         {
           "code": "S1_INST",
-          "bias": "SHORT_BIAS",
+          "bias": "WAIT",
           "scorePct": 75
         },
         {
@@ -299,12 +299,12 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 45
+          "scorePct": 50
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 48
+          "scorePct": 56
         }
       ]
     },
@@ -1246,19 +1246,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S1_INST",
       "direction": "SHORT_BIAS",
-      "status": "OPEN",
+      "status": "HIT_TP2",
       "entryPrice": 49083.68,
-      "stopLossPrice": 49476.34944,
+      "stopLossPrice": 47953.66337920001,
       "target1Price": 48475.042368,
       "target2Price": 48102.0064,
-      "bestPriceSeen": 49083.1,
+      "bestPriceSeen": 47711.19,
       "worstPriceSeen": 49169.36,
-      "unrealizedPnlPct": -0.416902400146031,
-      "realizedPnlPct": null,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": 1.3502224732945844,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798839000000,
+      "exitPrice": 47953.66337920001
     },
     {
       "id": 2,
@@ -1266,19 +1266,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S2_VWAP",
       "direction": "LONG_BIAS",
-      "status": "OPEN",
+      "status": "HIT_SL",
       "entryPrice": 49083.68,
       "stopLossPrice": 48215.32082275661,
       "target1Price": 50429.63672472726,
       "target2Price": 51254.57794310848,
       "bestPriceSeen": 49169.36,
-      "worstPriceSeen": 49083.1,
-      "unrealizedPnlPct": -0.18309759985396906,
-      "realizedPnlPct": null,
+      "worstPriceSeen": 47711.19,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": -2.0691403277899982,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798838100000,
+      "exitPrice": 48215.32082275661
     },
     {
       "id": 3,
@@ -1288,15 +1288,15 @@
       "direction": "SHORT_BIAS",
       "status": "OPEN",
       "entryPrice": 49083.68,
-      "stopLossPrice": 50507.92689140609,
+      "stopLossPrice": 48090.26779324425,
       "target1Price": 46876.097318320564,
       "target2Price": 45523.06277148478,
-      "bestPriceSeen": 49083.1,
+      "bestPriceSeen": 46713.31,
       "worstPriceSeen": 49169.36,
-      "unrealizedPnlPct": -0.416902400146031,
+      "unrealizedPnlPct": 4.130803356308485,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1306,19 +1306,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S1_INST",
       "direction": "SHORT_BIAS",
-      "status": "OPEN",
+      "status": "HIT_TP2",
       "entryPrice": 0.7513,
-      "stopLossPrice": 0.7604,
+      "stopLossPrice": 0.72951925,
       "target1Price": 0.7371949999999999,
       "target2Price": 0.72855,
-      "bestPriceSeen": 0.7513,
-      "worstPriceSeen": 0.7531,
-      "unrealizedPnlPct": -0.4863436709703272,
-      "realizedPnlPct": null,
+      "bestPriceSeen": 0.7239,
+      "worstPriceSeen": 0.7534,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": 2.1398475974976696,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798843500000,
+      "exitPrice": 0.72951925
     },
     {
       "id": 5,
@@ -1326,19 +1326,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S2_VWAP",
       "direction": "LONG_BIAS",
-      "status": "OPEN",
+      "status": "HIT_SL",
       "entryPrice": 0.12761,
       "stopLossPrice": 0.12658503818324798,
       "target1Price": 0.12919869081596566,
       "target2Price": 0.1301724045418801,
-      "bestPriceSeen": 0.1278,
-      "worstPriceSeen": 0.12759,
-      "unrealizedPnlPct": -0.15110884726902618,
-      "realizedPnlPct": null,
+      "bestPriceSeen": 0.1279,
+      "worstPriceSeen": 0.12651,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": -1.103198665270761,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798835400000,
+      "exitPrice": 0.12658503818324798
     },
     {
       "id": 6,
@@ -1346,19 +1346,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S1_INST",
       "direction": "SHORT_BIAS",
-      "status": "OPEN",
+      "status": "HIT_TP2",
       "entryPrice": 7.518,
-      "stopLossPrice": 7.578144,
+      "stopLossPrice": 7.32413892,
       "target1Price": 7.4247768,
       "target2Price": 7.36764,
-      "bestPriceSeen": 7.518,
+      "bestPriceSeen": 7.287,
       "worstPriceSeen": 7.544,
-      "unrealizedPnlPct": -0.6458366586858181,
-      "realizedPnlPct": null,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": 1.3778625698324003,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798839000000,
+      "exitPrice": 7.32413892
     },
     {
       "id": 7,
@@ -1368,15 +1368,15 @@
       "direction": "SHORT_BIAS",
       "status": "OPEN",
       "entryPrice": 7.518,
-      "stopLossPrice": 7.694343263738719,
+      "stopLossPrice": 7.244667941204986,
       "target1Price": 7.244667941204986,
       "target2Price": 7.077141840653202,
-      "bestPriceSeen": 7.518,
+      "bestPriceSeen": 7.095,
       "worstPriceSeen": 7.544,
-      "unrealizedPnlPct": -0.6458366586858181,
+      "unrealizedPnlPct": 4.038468068602113,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1386,19 +1386,19 @@
       "assetClass": "CRYPTO",
       "systemCode": "S1_INST",
       "direction": "SHORT_BIAS",
-      "status": "OPEN",
+      "status": "HIT_TP2",
       "entryPrice": 60.77,
-      "stopLossPrice": 61.25616,
+      "stopLossPrice": 59.4002038,
       "target1Price": 60.016452,
       "target2Price": 59.5546,
-      "bestPriceSeen": 60.75,
-      "worstPriceSeen": 60.93,
-      "unrealizedPnlPct": -0.5632878064834567,
-      "realizedPnlPct": null,
+      "bestPriceSeen": 59.1,
+      "worstPriceSeen": 60.96,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": 1.3454066480171174,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
-      "closedAtMs": null,
-      "exitPrice": null
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798839000000,
+      "exitPrice": 59.4002038
     },
     {
       "id": 9,
@@ -1408,15 +1408,15 @@
       "direction": "SHORT_BIAS",
       "status": "OPEN",
       "entryPrice": 40.49,
-      "stopLossPrice": 41.34631996677424,
+      "stopLossPrice": 39.16270405149994,
       "target1Price": 39.16270405149994,
       "target2Price": 38.34920008306441,
-      "bestPriceSeen": 40.48,
-      "worstPriceSeen": 40.55,
-      "unrealizedPnlPct": -0.44818473697208,
+      "bestPriceSeen": 38.68,
+      "worstPriceSeen": 40.61,
+      "unrealizedPnlPct": 3.3024894399852665,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1436,7 +1436,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1456,7 +1456,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1476,7 +1476,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1496,7 +1496,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1516,7 +1516,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1536,7 +1536,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1556,7 +1556,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1576,7 +1576,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1596,7 +1596,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1616,7 +1616,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1636,7 +1636,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1656,7 +1656,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1676,7 +1676,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1696,7 +1696,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1716,7 +1716,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1736,7 +1736,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1756,7 +1756,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1776,7 +1776,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1796,7 +1796,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1816,7 +1816,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1836,7 +1836,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1848,15 +1848,15 @@
       "direction": "SHORT_BIAS",
       "status": "OPEN",
       "entryPrice": 1029.2,
-      "stopLossPrice": 1062.2,
+      "stopLossPrice": 1025.0832,
       "target1Price": 978.0500000000001,
       "target2Price": 946.7,
-      "bestPriceSeen": 1028.5,
-      "worstPriceSeen": 1035.2,
-      "unrealizedPnlPct": -0.7080839486980224,
+      "bestPriceSeen": 989.6,
+      "worstPriceSeen": 1035.9,
+      "unrealizedPnlPct": 3.013253012048195,
       "realizedPnlPct": null,
       "openedAtMs": 1798831672497,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -1866,17 +1866,197 @@
       "assetClass": "CRYPTO",
       "systemCode": "S1_INST",
       "direction": "SHORT_BIAS",
-      "status": "OPEN",
+      "status": "HIT_TP2",
       "entryPrice": 1613.39,
-      "stopLossPrice": 1629.3,
+      "stopLossPrice": 1572.814425,
       "target1Price": 1588.7295000000004,
       "target2Price": 1573.6150000000005,
-      "bestPriceSeen": 1613.39,
-      "worstPriceSeen": 1614.93,
-      "unrealizedPnlPct": -0.3954511928300017,
-      "realizedPnlPct": null,
+      "bestPriceSeen": 1562.99,
+      "worstPriceSeen": 1615.09,
+      "unrealizedPnlPct": 0,
+      "realizedPnlPct": 1.7018599036810522,
       "openedAtMs": 1798832245193,
-      "lastCheckedAtMs": 1798832647512,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": 1798839000000,
+      "exitPrice": 1572.814425
+    },
+    {
+      "id": 33,
+      "symbol": "ETHUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 1539.53,
+      "stopLossPrice": 1496.6478553518568,
+      "target1Price": 1614.4733333333334,
+      "target2Price": 1646.7353616203577,
+      "bestPriceSeen": 1539.53,
+      "worstPriceSeen": 1539.53,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 34,
+      "symbol": "ETHUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 1539.53,
+      "stopLossPrice": 1594.8349540802683,
+      "target1Price": 1453.807321175584,
+      "target2Price": 1401.2676147993293,
+      "bestPriceSeen": 1539.53,
+      "worstPriceSeen": 1539.53,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 35,
+      "symbol": "XRPUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.7246,
+      "stopLossPrice": 0.7076773977491221,
+      "target1Price": 0.7573375,
+      "target2Price": 0.7669065056271949,
+      "bestPriceSeen": 0.7246,
+      "worstPriceSeen": 0.7246,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 36,
+      "symbol": "XRPUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.7246,
+      "stopLossPrice": 0.7469882874228406,
+      "target1Price": 0.6898981544945971,
+      "target2Price": 0.6686292814428985,
+      "bestPriceSeen": 0.7246,
+      "worstPriceSeen": 0.7246,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 37,
+      "symbol": "ADAUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.12119,
+      "stopLossPrice": 0.12657857193603989,
+      "target1Price": 0.1128377134991382,
+      "target2Price": 0.1077185701599003,
+      "bestPriceSeen": 0.12119,
+      "worstPriceSeen": 0.12119,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 38,
+      "symbol": "LINKUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 7.139,
+      "stopLossPrice": 7.439994178730736,
+      "target1Price": 6.6724590229673595,
+      "target2Price": 6.38651455317316,
+      "bestPriceSeen": 7.139,
+      "worstPriceSeen": 7.139,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 39,
+      "symbol": "SOLUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 57.87,
+      "stopLossPrice": 60.032871920408844,
+      "target1Price": 54.51754852336629,
+      "target2Price": 52.46282019897788,
+      "bestPriceSeen": 57.87,
+      "worstPriceSeen": 57.87,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 40,
+      "symbol": "LTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 38.9,
+      "stopLossPrice": 40.283498627351,
+      "target1Price": 36.755577127605946,
+      "target2Price": 35.44125343162249,
+      "bestPriceSeen": 38.9,
+      "worstPriceSeen": 38.9,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 41,
+      "symbol": "XLMUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.1035,
+      "stopLossPrice": 0.10709210838273202,
+      "target1Price": 0.09793223200676536,
+      "target2Price": 0.09451972904316994,
+      "bestPriceSeen": 0.1035,
+      "worstPriceSeen": 0.1035,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798849120588,
+      "lastCheckedAtMs": 1798849120588,
       "closedAtMs": null,
       "exitPrice": null
     }
