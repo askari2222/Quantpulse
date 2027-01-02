@@ -261,7 +261,8 @@ object SignalTrackerEngine {
             target1 = signal.target1Price,
             target2 = signal.target2Price,
             bestPriceSeen = best,
-            roundTripCostPct = rtCost
+            roundTripCostPct = rtCost,
+            systemCode = signal.systemCode
         )
 
         val orderedBars = candlesSinceOpen
@@ -354,7 +355,8 @@ object SignalTrackerEngine {
                 target1 = signal.target1Price,
                 target2 = signal.target2Price,
                 bestPriceSeen = best,
-                roundTripCostPct = rtCost
+                roundTripCostPct = rtCost,
+                systemCode = signal.systemCode
             )
         }
 
@@ -396,7 +398,8 @@ object SignalTrackerEngine {
                 target1 = signal.target1Price,
                 target2 = signal.target2Price,
                 bestPriceSeen = best,
-                roundTripCostPct = rtCost
+                roundTripCostPct = rtCost,
+                systemCode = signal.systemCode
             )
         }
 
@@ -421,7 +424,7 @@ object SignalTrackerEngine {
 
     /**
      * Prevents profitable trades from U-turning into full losses while letting TP1 winners run to TP2:
-     * - At >= 55% progress to TP1: ratchets SL to Break-Even + fees (+0.10% net buffer).
+     * - At >= 35% progress to TP1 for S4_SCORE (>= 55% for all other systems): ratchets SL to Break-Even + fees (+0.10% net buffer).
      * - At >= 78% progress to TP1 (and when TP1 is hit): ratchets SL to Trailing Profit Lock (+45% of TP1 distance),
      *   giving the 50% runner breathing room toward TP2 while guaranteeing a solid net win.
      * - At >= 50% of the way from TP1 to TP2: ratchets SL up to TP1 so both halves lock at least TP1 gain.
@@ -433,7 +436,8 @@ object SignalTrackerEngine {
         target1: Double,
         target2: Double = target1,
         bestPriceSeen: Double,
-        roundTripCostPct: Double
+        roundTripCostPct: Double,
+        systemCode: String = ""
     ): Double {
         if (entry <= 0.0) return currentSl
         val tp1Dist = abs(target1 - entry)
@@ -445,6 +449,7 @@ object SignalTrackerEngine {
             (entry - bestPriceSeen).coerceAtLeast(0.0)
         }
         val progressToTp1 = favorableMove / tp1Dist
+        val beTrigger = if (systemCode == "S4_SCORE") 0.35 else 0.55
         val feeBufferFrac = (roundTripCostPct / 100.0) + 0.001
         val tp2ExtraSpan = abs(target2 - target1)
         val halfwayToTp2 = tp1Dist + 0.50 * tp2ExtraSpan
@@ -454,7 +459,7 @@ object SignalTrackerEngine {
             progressToTp1 >= 0.78 -> {
                 if (isLong) entry + 0.45 * tp1Dist else entry - 0.45 * tp1Dist
             }
-            progressToTp1 >= 0.55 -> {
+            progressToTp1 >= beTrigger -> {
                 if (isLong) entry * (1.0 + feeBufferFrac) else entry * (1.0 - feeBufferFrac)
             }
             else -> return currentSl

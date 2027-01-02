@@ -558,7 +558,11 @@ function runnerTrailInfo(isLong, entry, tp1, tp2, best) {
   return { cand, mult, ext, tierLabel: `${mult.toFixed(2)}×` };
 }
 
-function protectedSl(isLong, entry, sl, tp1, tp2, best) {
+function beTriggerPct(systemCode) {
+  return systemCode === 'S4_SCORE' ? 0.35 : 0.55;
+}
+
+function protectedSl(isLong, entry, sl, tp1, tp2, best, systemCode = '') {
   const tp1Dist = Math.abs(tp1 - entry);
   if (tp1Dist <= 1e-9) return { sl, tier: null };
   const fav = Math.max(0, isLong ? best - entry : entry - best);
@@ -576,7 +580,7 @@ function protectedSl(isLong, entry, sl, tp1, tp2, best) {
   let cand = null;
   if (extraRaw > 1e-9 && fav >= tp1Dist + 0.5 * extraRaw) cand = tp1;
   else if (prog >= 0.78) cand = isLong ? entry + 0.45 * tp1Dist : entry - 0.45 * tp1Dist;
-  else if (prog >= 0.55) cand = isLong ? entry * (1 + feeBuf) : entry * (1 - feeBuf);
+  else if (prog >= beTriggerPct(systemCode)) cand = isLong ? entry * (1 + feeBuf) : entry * (1 - feeBuf);
   if (cand == null) return { sl, tier: null };
   const cap = extraRaw > 1e-9 && prog >= 1 ? (isLong ? tp2 * 0.998 : tp2 * 1.002) : (isLong ? tp1 * 0.998 : tp1 * 1.002);
   return { sl: isLong ? Math.min(cap, Math.max(sl, cand)) : Math.max(cap, Math.min(sl, cand)), tier: null };
@@ -776,7 +780,7 @@ function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null, sma5Series
   let worst = t.worstPriceSeen;
   let tp1Hit = isLong ? best >= t.target1Price - 1e-9 : best <= t.target1Price + 1e-9;
   let tp2Hit = isLong ? best >= t.target2Price - 1e-9 : best <= t.target2Price + 1e-9;
-  let p = protectedSl(isLong, t.entryPrice, t.stopLossPrice, t.target1Price, t.target2Price, best);
+  let p = protectedSl(isLong, t.entryPrice, t.stopLossPrice, t.target1Price, t.target2Price, best, t.systemCode);
   let sl = p.sl;
   let tier = p.tier;
 
@@ -797,7 +801,7 @@ function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null, sma5Series
       tp1Hit = true;
       tp2Hit = true;
     }
-    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best, t.systemCode);
     sl = p.sl;
     tier = p.tier;
 
@@ -828,7 +832,7 @@ function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null, sma5Series
       tp1Hit = true;
       tp2Hit = true;
     }
-    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best, t.systemCode);
     sl = p.sl;
     tier = p.tier;
   }
