@@ -51,11 +51,16 @@ import androidx.compose.ui.unit.sp
 import com.example.analysis.CoinAnalysisBundle
 import com.example.analysis.CrtDirection
 import com.example.analysis.CrtSetupStatus
+import com.example.analysis.CryptoDerivativesSnapshot
+import com.example.analysis.EarningsEvent
+import com.example.analysis.NewsHeadline
 import com.example.analysis.WickSetupStatus
 import com.example.analysis.WickSignalType
 import com.example.analysis.WickZoneType
 import com.example.config.AssetClass
 import com.example.config.Timeframe
+import com.example.ui.components.AssetHeadlinesCard
+import com.example.ui.components.AssetPositioningCard
 import com.example.ui.components.CandlestickChartCanvas
 import com.example.ui.components.DecisionBadge
 import com.example.ui.components.OutcomeDistributionChart
@@ -88,6 +93,9 @@ fun CoinDetailScreen(
     bundle: CoinAnalysisBundle?,
     aiState: AiUiState<String>,
     isSignalTrackedOpen: Boolean = false,
+    derivatives: CryptoDerivativesSnapshot? = null,
+    nextEarnings: EarningsEvent? = null,
+    relatedNews: List<NewsHeadline> = emptyList(),
     onBack: () -> Unit,
     onTrackSetup: (CoinAnalysisBundle) -> Unit = {},
     onRequestAiExplanation: (CoinAnalysisBundle) -> Unit
@@ -191,6 +199,22 @@ fun CoinDetailScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(bundle.mtf.interpretation, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                }
+            }
+
+            // 1B. Derivatives Positioning (Crypto) & Context Headlines / Next Earnings
+            if (!isStock && derivatives != null) {
+                item {
+                    AssetPositioningCard(snapshot = derivatives)
+                }
+            }
+            if (nextEarnings != null || relatedNews.isNotEmpty()) {
+                item {
+                    AssetHeadlinesCard(
+                        symbol = bundle.symbol,
+                        earnings = nextEarnings,
+                        headlines = relatedNews
+                    )
                 }
             }
 

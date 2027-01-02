@@ -146,6 +146,11 @@ fun QuantPulseWorkstationApp(
     val isComputing by viewModel.isComputingAnalysis.collectAsStateWithLifecycle()
     val isSeeding by viewModel.isSeedingDatasets.collectAsStateWithLifecycle()
     val backgroundScanStatus by viewModel.backgroundScanStatus.collectAsStateWithLifecycle()
+    val macroStatus by viewModel.macroStatus.collectAsStateWithLifecycle()
+    val derivativesMap by viewModel.derivativesMap.collectAsStateWithLifecycle()
+    val newsHeadlines by viewModel.newsHeadlines.collectAsStateWithLifecycle()
+    val upcomingEarnings by viewModel.upcomingEarnings.collectAsStateWithLifecycle()
+    val isRefreshingContext by viewModel.isRefreshingContext.collectAsStateWithLifecycle()
 
     var hasNotificationPermission by remember {
         mutableStateOf(SignalNotifier.hasNotificationPermission(context))
@@ -297,13 +302,28 @@ fun QuantPulseWorkstationApp(
                         startDestination = WorkstationRoute.Dashboard.route
                     ) {
                         composable(WorkstationRoute.Dashboard.route) {
+                            val cryptoBundles = bundles.filter { it.assetClass == AssetClass.CRYPTO }
+                            val cryptoSymSet = cryptoBundles.map { it.symbol }.toSet()
+                            val cryptoNews = remember(newsHeadlines, cryptoSymSet) {
+                                newsHeadlines.filter { n ->
+                                    n.symbols.any { it in cryptoSymSet } ||
+                                        "MACRO" in n.tags ||
+                                        "SECURITY" in n.tags ||
+                                        "REGULATORY" in n.tags
+                                }
+                            }
                             DashboardScreen(
-                                bundles = bundles.filter { it.assetClass == AssetClass.CRYPTO },
+                                bundles = cryptoBundles,
                                 liveStatus = liveStatus,
                                 isComputing = isComputing,
                                 alertsEnabled = settings.backgroundMonitorEnabled,
                                 alertIntervalMinutes = settings.backgroundIntervalMinutes,
                                 hasNotificationPermission = hasNotificationPermission,
+                                macroStatus = macroStatus,
+                                derivativesMap = derivativesMap,
+                                newsHeadlines = cryptoNews,
+                                isRefreshingContext = isRefreshingContext,
+                                onRefreshContext = { viewModel.refreshMarketContext() },
                                 onRequestNotificationPermission = { requestOrOpenNotificationSettings() },
                                 onRefreshLive = { viewModel.refreshLiveMarket() },
                                 onSelectCoin = { symbol ->
@@ -313,10 +333,24 @@ fun QuantPulseWorkstationApp(
                             )
                         }
                         composable(WorkstationRoute.Stocks.route) {
+                            val stockBundles = bundles.filter { it.assetClass == AssetClass.US_STOCK }
+                            val stockSymSet = stockBundles.map { it.symbol }.toSet()
+                            val stockNews = remember(newsHeadlines, stockSymSet) {
+                                newsHeadlines.filter { n ->
+                                    n.symbols.any { it in stockSymSet } ||
+                                        "MACRO" in n.tags ||
+                                        "EARNINGS" in n.tags
+                                }
+                            }
                             StocksScreen(
-                                bundles = bundles.filter { it.assetClass == AssetClass.US_STOCK },
+                                bundles = stockBundles,
                                 liveStatus = stockLiveStatus,
                                 isComputing = isComputing,
+                                macroStatus = macroStatus,
+                                newsHeadlines = stockNews,
+                                upcomingEarnings = upcomingEarnings,
+                                isRefreshingContext = isRefreshingContext,
+                                onRefreshContext = { viewModel.refreshMarketContext() },
                                 onRefreshStocks = { viewModel.refreshStocksMarket() },
                                 onSelectStock = { symbol ->
                                     viewModel.clearAiExplanation()
@@ -381,10 +415,19 @@ fun QuantPulseWorkstationApp(
                             val isTrackedOpen = trackedSignals.any {
                                 it.symbol == symbol && it.status == SignalTrackStatus.OPEN.code
                             }
+                            val assetNews = remember(newsHeadlines, symbol) {
+                                newsHeadlines.filter { symbol in it.symbols }
+                            }
+                            val assetEarnings = remember(upcomingEarnings, symbol) {
+                                upcomingEarnings.firstOrNull { it.symbol == symbol }
+                            }
                             CoinDetailScreen(
                                 bundle = bundle,
                                 aiState = aiExplanationState,
                                 isSignalTrackedOpen = isTrackedOpen,
+                                derivatives = derivativesMap[symbol],
+                                nextEarnings = assetEarnings,
+                                relatedNews = assetNews,
                                 onBack = { navController.popBackStack() },
                                 onTrackSetup = { b -> viewModel.trackSetupManually(b) },
                                 onRequestAiExplanation = { b -> viewModel.generatePlainEnglishExplanation(b) }

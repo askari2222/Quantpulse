@@ -17,6 +17,13 @@ import {
   detectCrtSweep,
   detectWickZone
 } from './indicators.mjs';
+import {
+  evaluateMacroStatus,
+  fetchCryptoDerivatives,
+  fetchUpcomingEarnings,
+  fetchMarketNews,
+  matchNewsForSymbol
+} from './market_context.mjs';
 
 function sma(values, period) {
   const n = values.length;
@@ -828,14 +835,23 @@ async function main() {
   const alerts = [];
 
   const allPairs = [...CRYPTO_PAIRS, ...STOCK_PAIRS];
+  const openSymbols = new Set(trades.filter((t) => t.status === 'OPEN').map((t) => t.symbol));
+  const macroStatus = evaluateMacroStatus(now);
+  const [marketNews, upcomingEarnings] = await Promise.all([
+    fetchMarketNews(allPairs, openSymbols, now).catch(() => []),
+    fetchUpcomingEarnings(STOCK_PAIRS.map((p) => p.symbol), openSymbols, now).catch(() => [])
+  ]);
+  const earningsBySymbol = new Map(upcomingEarnings.map((e) => [e.symbol, e]));
+
   for (const pair of allPairs) {
-    let c1d = [], c4h = [], c1h = [], c15m = [], price = 0;
+    let c1d = [], c4h = [], c1h = [], c15m = [], price = 0, derivatives = null;
     if (pair.assetClass === 'CRYPTO') {
-      [c1d, c4h, c1h, c15m] = await Promise.all([
+      [c1d, c4h, c1h, c15m, derivatives] = await Promise.all([
         fetchCryptoCandles(pair.symbol, '1D', 260),
         fetchCryptoCandles(pair.symbol, '4H', 260),
         fetchCryptoCandles(pair.symbol, '1H', 260),
-        fetchCryptoCandles(pair.symbol, '15m', 260)
+        fetchCryptoCandles(pair.symbol, '15m', 260),
+        fetchCryptoDerivatives(pair.symbol).catch(() => null)
       ]);
       price = c15m.at(-1)?.close ?? c1h.at(-1)?.close ?? c4h.at(-1)?.close ?? 0;
       await sleep(80);
@@ -887,6 +903,21 @@ async function main() {
             || (t.direction === ev.bias && now - (t.closedAtMs ?? t.openedAtMs) < COOLDOWN_MS))
         );
         if (!blocked) {
+          const symNews = matchNewsForSymbol(marketNews, pair.symbol, 2);
+          const symTags = new Set();
+          if (macroStatus.inPauseWindow && macroStatus.activeEvent) {
+            symTags.add(`MACRO_${macroStatus.activeEvent.type}`);
+          }
+          const nearEarn = earningsBySymbol.get(pair.symbol);
+          if (nearEarn && nearEarn.daysAway >= -0.5 && nearEarn.daysAway <= 3) {
+            symTags.add('EARNINGS_SOON');
+          }
+          for (const hn of symNews) {
+            for (const tg of (hn.tags || [])) symTags.add(tg);
+          }
+          if (derivatives?.crowdingFlag === 'CROWDED_LONG') symTags.add('CROWDED_LONG');
+          if (derivatives?.crowdingFlag === 'CROWDED_SHORT') symTags.add('CROWDED_SHORT');
+
           const nt = {
             id: state.nextTradeId++,
             symbol: pair.symbol,
@@ -906,6 +937,11 @@ async function main() {
             entryScorePct: ev.scorePct,
             entryRegime: ev.regime,
             entryAdx: Number(ev.adx.toFixed(1)),
+            entryMacroPause: macroStatus.inPauseWindow,
+            entryNewsTags: [...symTags],
+            entryFundingPct: derivatives?.fundingRatePct ?? null,
+            entryOiChange24hPct: derivatives?.oiChange24hPct ?? null,
+            relatedNews: symNews,
             triggerReason: ev.reason,
             triggerFactors: ev.factors,
             runnerTrailTier: null,
@@ -927,6 +963,7 @@ async function main() {
     }
 
     const { regime, adx } = classifyRegime(s1d && s1d.closedCandles.length >= 100 ? s1d : s4h, s4h ?? s1h);
+    const earnInfo = earningsBySymbol.get(pair.symbol) ?? null;
     assetsOut.push({
       symbol: pair.symbol,
       name: pair.name,
@@ -937,6 +974,8 @@ async function main() {
       trend1h: s1h?.trendDirection ?? 'NEUTRAL',
       regime,
       adx: Number(adx.toFixed(1)),
+      derivatives,
+      nextEarningsDate: earnInfo?.utcDate ?? null,
       systems: evals.map((e) => ({
         code: e.systemCode,
         bias: e.bias,
@@ -980,14 +1019,28 @@ async function main() {
     }
   }
 
+  // Refresh open-position news flag after new trades were added
+  const finalOpenSyms = new Set(trades.filter((t) => t.status === 'OPEN').map((t) => t.symbol));
+  const finalNews = marketNews.map((n) => ({
+    ...n,
+    affectsOpen: (n.symbols || []).some((s) => finalOpenSyms.has(s))
+  }));
+  const finalEarnings = upcomingEarnings.map((e) => ({
+    ...e,
+    affectsOpen: finalOpenSyms.has(e.symbol)
+  }));
+
   state.updatedAtMs = now;
   state.assets = assetsOut;
   state.trades = trades;
+  state.macro = macroStatus;
+  state.news = finalNews;
+  state.upcomingEarnings = finalEarnings;
 
   fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
   fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2));
 
-  console.log(`Scan complete: ${assetsOut.length} assets, ${trades.length} total trades (${trades.filter((t) => t.status === 'OPEN').length} open), ${alerts.length} alert(s).`);
+  console.log(`Scan complete: ${assetsOut.length} assets, ${trades.length} total trades (${finalOpenSyms.size} open syms), ${finalNews.length} news, ${finalEarnings.length} earnings, macroPause=${macroStatus.inPauseWindow}, ${alerts.length} alert(s).`);
   if (alerts.length) {
     await sendTelegram(`QuantPulse Scan (${new Date(now).toISOString().slice(0, 16)} UTC)\n` + alerts.slice(0, 15).join('\n'));
   }

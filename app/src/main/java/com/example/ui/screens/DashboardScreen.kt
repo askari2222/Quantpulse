@@ -56,12 +56,19 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.analysis.CoinAnalysisBundle
 import com.example.analysis.CrtSetupStatus
+import com.example.analysis.CryptoDerivativesSnapshot
+import com.example.analysis.MacroCalendar
+import com.example.analysis.MacroStatus
 import com.example.analysis.MarketScannerEngine
+import com.example.analysis.NewsHeadline
 import com.example.analysis.ScannerSortBy
 import com.example.analysis.TradeBias
 import com.example.analysis.WickSetupStatus
 import com.example.analysis.WickZoneType
+import com.example.ui.components.CryptoDerivativesChipRow
 import com.example.ui.components.DecisionBadge
+import com.example.ui.components.MacroEventBanner
+import com.example.ui.components.MarketNewsContextCard
 import com.example.ui.components.ProbabilityBreakdownBar
 import com.example.ui.components.TrendChip
 import com.example.ui.components.formatCryptoPrice
@@ -92,6 +99,11 @@ fun DashboardScreen(
     alertsEnabled: Boolean = true,
     alertIntervalMinutes: Int = 30,
     hasNotificationPermission: Boolean = true,
+    macroStatus: MacroStatus = remember { MacroCalendar.evaluate() },
+    derivativesMap: Map<String, CryptoDerivativesSnapshot> = emptyMap(),
+    newsHeadlines: List<NewsHeadline> = emptyList(),
+    isRefreshingContext: Boolean = false,
+    onRefreshContext: () -> Unit = {},
     onRequestNotificationPermission: () -> Unit = {},
     onRefreshLive: () -> Unit,
     onSelectCoin: (String) -> Unit
@@ -227,6 +239,22 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+
+        // Macro Event Warning / Countdown (observe & tag only)
+        item {
+            MacroEventBanner(macroStatus = macroStatus)
+        }
+
+        // Collapsible Free RSS News Context Feed
+        item {
+            MarketNewsContextCard(
+                title = "Crypto & Macro News Context",
+                headlines = newsHeadlines,
+                earnings = emptyList(),
+                isRefreshing = isRefreshingContext,
+                onRefresh = onRefreshContext
+            )
         }
 
         // Notification permission prompt (only visible if alerts enabled but phone permission not granted)
@@ -404,6 +432,7 @@ fun DashboardScreen(
             CoinTerminalCard(
                 rank = if (scannerMode) idx + 1 else null,
                 bundle = bundle,
+                derivatives = derivativesMap[bundle.symbol],
                 onClick = { onSelectCoin(bundle.symbol) }
             )
         }
@@ -423,6 +452,7 @@ fun DashboardScreen(
 private fun CoinTerminalCard(
     rank: Int?,
     bundle: CoinAnalysisBundle,
+    derivatives: CryptoDerivativesSnapshot? = null,
     onClick: () -> Unit
 ) {
     val f24 = bundle.probabilities.primary24h
@@ -517,6 +547,11 @@ private fun CoinTerminalCard(
                 bias = bundle.decision.bias,
                 insufficientData = insufficient && bundle.decision.bias == TradeBias.WAIT && bundle.currentPrice <= 0.0
             )
+        }
+
+        if (derivatives != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            CryptoDerivativesChipRow(snapshot = derivatives)
         }
 
         if (f24 != null) {

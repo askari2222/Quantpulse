@@ -8,9 +8,14 @@ import com.example.ai.QuantAiRepository
 import com.example.analysis.ArchiveIndexEngine
 import com.example.analysis.CoinAnalysisBundle
 import com.example.analysis.Compact4hArchiveIndex
+import com.example.analysis.CryptoDerivativesSnapshot
 import com.example.analysis.DecisionEngine
+import com.example.analysis.EarningsEvent
 import com.example.analysis.ExpectedMovementEngine
+import com.example.analysis.MacroCalendar
+import com.example.analysis.MacroStatus
 import com.example.analysis.MultiTimeframeEngine
+import com.example.analysis.NewsHeadline
 import com.example.analysis.ProbabilityEngine
 import com.example.analysis.RiskAnalysisEngine
 import com.example.analysis.SignalTrackStatus
@@ -33,6 +38,7 @@ import com.example.data.local.QuantDatabase
 import com.example.data.local.TrackedSignalEntity
 import java.util.concurrent.ConcurrentHashMap
 import com.example.data.model.DatasetHealthReport
+import com.example.data.remote.MarketContextRepository
 import com.example.data.remote.MarketDataRepository
 import com.example.notifications.BackgroundScanStatus
 import com.example.notifications.SignalMonitorScheduler
@@ -77,6 +83,7 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
     private val dao = db.quantDao()
     private val settingsRepo = SettingsRepository(application)
     private val marketRepo = MarketDataRepository(dao)
+    private val contextRepo = MarketContextRepository()
     private val aiRepo = QuantAiRepository()
 
     private val _settings = MutableStateFlow(WorkstationSettings())
@@ -135,6 +142,21 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
     private val _backgroundScanStatus = MutableStateFlow(SignalNotifier.readLastBackgroundScan(application))
     val backgroundScanStatus: StateFlow<BackgroundScanStatus> = _backgroundScanStatus.asStateFlow()
 
+    private val _macroStatus = MutableStateFlow(MacroCalendar.evaluate())
+    val macroStatus: StateFlow<MacroStatus> = _macroStatus.asStateFlow()
+
+    private val _derivativesMap = MutableStateFlow<Map<String, CryptoDerivativesSnapshot>>(emptyMap())
+    val derivativesMap: StateFlow<Map<String, CryptoDerivativesSnapshot>> = _derivativesMap.asStateFlow()
+
+    private val _newsHeadlines = MutableStateFlow<List<NewsHeadline>>(emptyList())
+    val newsHeadlines: StateFlow<List<NewsHeadline>> = _newsHeadlines.asStateFlow()
+
+    private val _upcomingEarnings = MutableStateFlow<List<EarningsEvent>>(emptyList())
+    val upcomingEarnings: StateFlow<List<EarningsEvent>> = _upcomingEarnings.asStateFlow()
+
+    private val _isRefreshingContext = MutableStateFlow(false)
+    val isRefreshingContext: StateFlow<Boolean> = _isRefreshingContext.asStateFlow()
+
     private var recomputeJob: Job? = null
     private val archiveIndexes = ConcurrentHashMap<String, Compact4hArchiveIndex>()
 
@@ -176,6 +198,8 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
             }
             if (shouldAutoSync) {
                 refreshAllMarkets()
+            } else {
+                refreshMarketContext()
             }
 
             // Gentle foreground auto-refresh every 5 minutes while app is open
@@ -298,6 +322,7 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 isError = !result.success
             )
             recomputeAllAnalysis()
+            refreshMarketContext()
         }
     }
 
@@ -320,6 +345,7 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 isError = !result.success
             )
             recomputeAllAnalysis()
+            refreshMarketContext()
         }
     }
 
@@ -379,6 +405,47 @@ class WorkstationViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             recomputeAllAnalysis()
+            refreshMarketContext()
+        }
+    }
+
+    fun refreshMarketContext() {
+        if (_isRefreshingContext.value) return
+        viewModelScope.launch {
+            _isRefreshingContext.value = true
+            _macroStatus.value = MacroCalendar.evaluate()
+            try {
+                val s = _settings.value
+                val cryptoSyms = s.allCryptoPairs().map { it.symbol }
+                val stockSyms = s.allStockPairs().map { it.symbol }
+                val allPairs = s.allSupportedPairs()
+                val openSyms = _trackedSignals.value
+                    .filter { it.status == SignalTrackStatus.OPEN.code }
+                    .map { it.symbol }
+                    .toSet()
+
+                coroutineScope {
+                    val derivJob = async {
+                        runCatching { contextRepo.fetchCryptoDerivatives(cryptoSyms) }.getOrNull()
+                    }
+                    val earnJob = async {
+                        runCatching { contextRepo.fetchUpcomingEarnings(stockSyms, openSyms) }.getOrNull()
+                    }
+                    val newsJob = async {
+                        runCatching { contextRepo.fetchMarketNews(allPairs, openSyms) }.getOrNull()
+                    }
+                    derivJob.await()?.takeIf { it.isNotEmpty() }?.let { _derivativesMap.value = it }
+                    earnJob.await()?.takeIf { it.isNotEmpty() }?.let { _upcomingEarnings.value = it }
+                    newsJob.await()?.takeIf { it.isNotEmpty() }?.let { _newsHeadlines.value = it }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("WorkstationVM", "Market context refresh failed", e)
+            } finally {
+                _macroStatus.value = MacroCalendar.evaluate()
+                _isRefreshingContext.value = false
+            }
         }
     }
 

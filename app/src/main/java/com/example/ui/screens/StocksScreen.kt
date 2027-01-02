@@ -54,12 +54,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.analysis.CoinAnalysisBundle
 import com.example.analysis.CrtSetupStatus
+import com.example.analysis.EarningsEvent
+import com.example.analysis.MacroCalendar
+import com.example.analysis.MacroStatus
 import com.example.analysis.MarketScannerEngine
+import com.example.analysis.NewsHeadline
 import com.example.analysis.ScannerSortBy
 import com.example.analysis.TradeBias
 import com.example.analysis.WickSetupStatus
 import com.example.analysis.WickZoneType
 import com.example.ui.components.DecisionBadge
+import com.example.ui.components.MacroEventBanner
+import com.example.ui.components.MarketNewsContextCard
 import com.example.ui.components.ProbabilityBreakdownBar
 import com.example.ui.components.TrendChip
 import com.example.ui.components.formatCryptoPrice
@@ -96,6 +102,11 @@ fun StocksScreen(
     bundles: List<CoinAnalysisBundle>,
     liveStatus: LiveMarketStatus,
     isComputing: Boolean,
+    macroStatus: MacroStatus = remember { MacroCalendar.evaluate() },
+    newsHeadlines: List<NewsHeadline> = emptyList(),
+    upcomingEarnings: List<EarningsEvent> = emptyList(),
+    isRefreshingContext: Boolean = false,
+    onRefreshContext: () -> Unit = {},
     onRefreshStocks: () -> Unit,
     onSelectStock: (String) -> Unit
 ) {
@@ -249,6 +260,22 @@ fun StocksScreen(
                     )
                 }
             }
+        }
+
+        // Macro Event Warning / Countdown (observe & tag only)
+        item {
+            MacroEventBanner(macroStatus = macroStatus)
+        }
+
+        // Collapsible US Earnings & News Context Panel
+        item {
+            MarketNewsContextCard(
+                title = "Earnings & Equities News",
+                headlines = newsHeadlines,
+                earnings = upcomingEarnings,
+                isRefreshing = isRefreshingContext,
+                onRefresh = onRefreshContext
+            )
         }
 
         // Top Equity Spotlight

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div class="shell">
@@ -33,6 +33,12 @@
     </header>
 
     <div id="bannerError" class="banner banner-error hidden" role="alert"></div>
+    <div id="bannerMacroPause" class="banner banner-macro hidden" role="status">
+      <div class="banner-row">
+        <span id="macroPauseText">Macro event volatility window active.</span>
+        <span class="pill pill-amber">OBSERVE ONLY</span>
+      </div>
+    </div>
     <div id="bannerStale" class="banner banner-warn hidden" role="status">
       <div class="banner-row">
         <span id="staleText">Cloud scan is delayed.</span>
@@ -48,11 +54,15 @@
       No scan data yet. In GitHub, open <strong>Actions → QuantPulse 24/7 Web Tracker → Run workflow</strong> to populate your first live snapshot.
     </div>
 
+    <!-- Compact Scheduled Event Countdown Strip -->
+    <div id="eventCountdownStrip" class="event-strip" aria-label="Upcoming macro and earnings events"></div>
+
     <!-- Primary View Tabs (cut scrolling) -->
-    <nav class="view-tabs" role="tablist" aria-label="Dashboard sections">
+    <nav class="view-tabs view-tabs-4" role="tablist" aria-label="Dashboard sections">
       <button type="button" class="view-tab active" data-view="performance" role="tab" aria-selected="true">Performance</button>
       <button type="button" class="view-tab" data-view="trades" role="tab" aria-selected="false">Trades</button>
-      <button type="button" class="view-tab" data-view="signals" role="tab" aria-selected="false">Live Signals</button>
+      <button type="button" class="view-tab" data-view="signals" role="tab" aria-selected="false">Signals</button>
+      <button type="button" class="view-tab" data-view="news" role="tab" aria-selected="false">News <span id="newsTabCount" class="tab-badge hidden">0</span></button>
     </nav>
 
     <!-- Market Filter -->
@@ -112,6 +122,7 @@
               <button type="button" class="chip active" data-breakdown="direction">Long / Short</button>
               <button type="button" class="chip" data-breakdown="symbol">By Symbol</button>
               <button type="button" class="chip" data-breakdown="regime">By Regime</button>
+              <button type="button" class="chip" data-breakdown="news">News / Event</button>
             </div>
           </div>
           <div class="table-scroll">
@@ -161,7 +172,7 @@
             <li><strong>S3 RSI2 (1D):</strong> Mean-reversion both ways on closed daily bars. Long when <strong>1D close &gt; EMA(200) &amp; RSI(2) &lt; 10</strong>; Short when <strong>1D close &lt; EMA(200) &amp; RSI(2) &gt; 90</strong>. Exits on <strong>5% hard SL</strong> or daily close crossing <strong>SMA(5)</strong> (no fixed TP, close-on-opposite off).</li>
             <li><strong>S4 Score:</strong> Needs <strong>Score ≥ 72</strong> <em>plus</em> right side of <strong>EMA200</strong>, <strong>Volume Profile POC/HVN</strong> filter, healthy <strong>ATR (0.35–6.5%)</strong>, and <strong>R:R ≥ 1.5</strong>.</li>
           </ul>
-          <p class="info-tip"><strong>Tip:</strong> Tap any signal pill in the table below to see the exact gate that triggered or blocked that coin on the latest scan.</p>
+          <p class="info-tip"><strong>Tip:</strong> Tap any signal pill in the table below to see the exact gate that triggered or blocked that coin. <strong>Funding %</strong> and <strong>OI 24h Δ</strong> show crypto futures positioning (observe only).</p>
         </div>
       </details>
 
@@ -169,7 +180,7 @@
         <div class="panel-head trades-head">
           <div>
             <h2 id="scannerHeading">Live Market Scanner</h2>
-            <p class="panel-sub" id="scannerCountLabel">0 assets • Tap any S1–S4 pill to inspect gate reason</p>
+            <p class="panel-sub" id="scannerCountLabel">0 assets • Funding &amp; OI update on every cloud scan</p>
           </div>
           <input
             type="search"
@@ -185,6 +196,8 @@
               <tr>
                 <th class="sticky-col">Asset</th>
                 <th class="num">Price</th>
+                <th class="num">Funding</th>
+                <th class="num">OI 24h Δ</th>
                 <th>Regime</th>
                 <th>1D</th>
                 <th>4H</th>
@@ -201,11 +214,55 @@
       </section>
     </div>
 
+    <!-- ===== NEWS & EVENTS TAB ===== -->
+    <div id="viewNews" class="view-pane hidden">
+      <section class="hero-strip" id="newsSummaryStrip" aria-label="News and macro summary"></section>
+
+      <div class="grid news-grid">
+        <section class="panel span-full" aria-labelledby="eventsHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="eventsHeading">Scheduled Events (CPI / FOMC &amp; Earnings)</h2>
+              <p class="panel-sub">Observe &amp; warn only (±30m CPI/FOMC volatility banner) — S1–S4 entries are never blocked</p>
+            </div>
+          </div>
+          <div class="events-split">
+            <div class="events-col">
+              <div class="events-col-title">Official 2027 US Macro Schedule</div>
+              <div id="macroScheduleList" class="event-list"></div>
+            </div>
+            <div class="events-col">
+              <div class="events-col-title">Upcoming Watchlist Earnings</div>
+              <div id="earningsScheduleList" class="event-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel span-full" aria-labelledby="newsHeading">
+          <div class="panel-head trades-head">
+            <div>
+              <h2 id="newsHeading">Live News Context Feed</h2>
+              <p class="panel-sub" id="newsCountLabel">Free RSS (Cointelegraph, Decrypt, Yahoo Finance, Google News) • Zero API keys</p>
+            </div>
+            <div class="chip-row" role="group" aria-label="News filter">
+              <button type="button" class="chip active" data-news="ALL">All</button>
+              <button type="button" class="chip" data-news="OPEN">Open Positions</button>
+              <button type="button" class="chip" data-news="HIGH">High Impact</button>
+              <button type="button" class="chip" data-news="MACRO">Macro / Fed</button>
+              <button type="button" class="chip" data-news="EARNINGS">Earnings</button>
+              <button type="button" class="chip" data-news="SEC">Security / Reg</button>
+            </div>
+          </div>
+          <div id="newsFeedList" class="news-list"></div>
+        </section>
+      </div>
+    </div>
+
     <footer class="footer">
-      <span>QuantPulse Cloud Paper-Tracker • 50% TP1 / 40% TP2 / 10% Trailing Runner • Not financial advice</span>
+      <span>QuantPulse Cloud Paper-Tracker • Observe-Only News, Funding, OI &amp; Macro Context • Not financial advice</span>
     </footer>
   </div>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

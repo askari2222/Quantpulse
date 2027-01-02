@@ -31,19 +31,56 @@
     LEGACY: 'Pre-v5 (untagged)'
   };
 
+  const MACRO_FALLBACK = [
+    { id: 'CPI_2027_01', type: 'CPI', label: 'US CPI (Dec 2026)', utcIso: '2027-01-13T13:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_01', type: 'FOMC', label: 'FOMC Rate Decision', utcIso: '2027-01-27T19:00:00Z', note: '2:00 PM ET' },
+    { id: 'CPI_2027_02', type: 'CPI', label: 'US CPI (Jan 2027)', utcIso: '2027-02-11T13:30:00Z', note: '8:30 AM ET' },
+    { id: 'CPI_2027_03', type: 'CPI', label: 'US CPI (Feb 2027)', utcIso: '2027-03-10T13:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_03', type: 'FOMC', label: 'FOMC Decision + Dot Plot', utcIso: '2027-03-17T18:00:00Z', note: '2:00 PM ET (SEP)' },
+    { id: 'CPI_2027_04', type: 'CPI', label: 'US CPI (Mar 2027)', utcIso: '2027-04-13T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_04', type: 'FOMC', label: 'FOMC Rate Decision', utcIso: '2027-04-28T18:00:00Z', note: '2:00 PM ET' },
+    { id: 'CPI_2027_05', type: 'CPI', label: 'US CPI (Apr 2027)', utcIso: '2027-05-12T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_06', type: 'FOMC', label: 'FOMC Decision + Dot Plot', utcIso: '2027-06-09T18:00:00Z', note: '2:00 PM ET (SEP)' },
+    { id: 'CPI_2027_06', type: 'CPI', label: 'US CPI (May 2027)', utcIso: '2027-06-10T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'CPI_2027_07', type: 'CPI', label: 'US CPI (Jun 2027)', utcIso: '2027-07-14T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_07', type: 'FOMC', label: 'FOMC Rate Decision', utcIso: '2027-07-28T18:00:00Z', note: '2:00 PM ET' },
+    { id: 'CPI_2027_08', type: 'CPI', label: 'US CPI (Jul 2027)', utcIso: '2027-08-11T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'CPI_2027_09', type: 'CPI', label: 'US CPI (Aug 2027)', utcIso: '2027-09-14T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_09', type: 'FOMC', label: 'FOMC Decision + Dot Plot', utcIso: '2027-09-15T18:00:00Z', note: '2:00 PM ET (SEP)' },
+    { id: 'CPI_2027_10', type: 'CPI', label: 'US CPI (Sep 2027)', utcIso: '2027-10-14T12:30:00Z', note: '8:30 AM ET' },
+    { id: 'CPI_2027_11', type: 'CPI', label: 'US CPI (Oct 2027)', utcIso: '2027-11-10T13:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2027_11', type: 'FOMC', label: 'FOMC Rate Decision', utcIso: '2027-11-17T19:00:00Z', note: '2:00 PM ET' },
+    { id: 'CPI_2027_12', type: 'CPI', label: 'US CPI (Nov 2027)', utcIso: '2027-12-10T13:30:00Z', note: '8:30 AM ET' },
+    { id: 'FOMC_2028_01', type: 'FOMC', label: 'FOMC Rate Decision', utcIso: '2028-01-26T19:00:00Z', note: '2:00 PM ET' }
+  ].map((e) => ({ ...e, timestampMs: Date.parse(e.utcIso) }));
+
+  const NEWS_TAG_META = {
+    SECURITY: ['pill-rose', 'SECURITY'],
+    MACRO: ['pill-amber', 'MACRO'],
+    REGULATORY: ['pill-orchid', 'REG'],
+    EARNINGS: ['pill-sky', 'EARNINGS'],
+    EARNINGS_SOON: ['pill-amber', 'EARNINGS ≤3D'],
+    EXCHANGE: ['pill-muted', 'EXCHANGE'],
+    MACRO_CPI: ['pill-rose', 'CPI WINDOW'],
+    MACRO_FOMC: ['pill-rose', 'FOMC WINDOW'],
+    CROWDED_LONG: ['pill-amber', 'CROWDED L'],
+    CROWDED_SHORT: ['pill-emerald', 'CROWDED S']
+  };
+
   let savedView = 'performance';
   try {
     const v = localStorage.getItem('qp_view');
-    if (v === 'performance' || v === 'trades' || v === 'signals') savedView = v;
+    if (v === 'performance' || v === 'trades' || v === 'signals' || v === 'news') savedView = v;
   } catch {}
 
   const ui = {
     state: null,
-    view: savedView,       // 'performance' | 'trades' | 'signals'
+    view: savedView,       // 'performance' | 'trades' | 'signals' | 'news'
     market: 'ALL',
     system: 'ALL',
     statusFilter: 'ALL',   // 'ALL' | 'OPEN' | 'RUNNERS' | 'RESOLVED'
-    breakdown: 'direction',// 'direction' | 'symbol' | 'regime'
+    breakdown: 'direction',// 'direction' | 'symbol' | 'regime' | 'news'
+    newsFilter: 'ALL',     // 'ALL' | 'OPEN' | 'HIGH' | 'MACRO' | 'EARNINGS' | 'SEC'
     search: '',
     expandedTrades: new Set(),
     inspectedSignal: null, // { symbol, code }
@@ -376,6 +413,16 @@
       liveBadge.className = 'pill pill-muted hidden';
     }
 
+    // Live macro event pause banner (±30m window around official CPI/FOMC)
+    const macro = getLiveMacroStatus();
+    const macroBanner = $('bannerMacroPause');
+    if (macro.inPauseWindow && macro.activeEvent) {
+      macroBanner.classList.remove('hidden');
+      $('macroPauseText').textContent = `⚠ ${macro.activeEvent.type} Event Window: ${macro.activeEvent.label} (${macro.activeEvent.note}) — elevated volatility expected. Logging remains on so S1–S4 tests stay unbiased.`;
+    } else {
+      macroBanner.classList.add('hidden');
+    }
+
     // View tabs
     document.querySelectorAll('.view-tab').forEach((btn) => {
       const act = btn.dataset.view === ui.view;
@@ -385,6 +432,19 @@
     $('viewPerformance').classList.toggle('hidden', ui.view !== 'performance');
     $('viewTrades').classList.toggle('hidden', ui.view !== 'trades');
     $('viewSignals').classList.toggle('hidden', ui.view !== 'signals');
+    $('viewNews').classList.toggle('hidden', ui.view !== 'news');
+
+    const newsList = Array.isArray(s?.news) ? s.news : [];
+    const openHitCount = newsList.filter((n) => n.affectsOpen).length;
+    const badge = $('newsTabCount');
+    if (openHitCount > 0) {
+      badge.textContent = String(openHitCount);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+
+    renderEventCountdownStrip(macro);
 
     // Market tabs
     const assets = Array.isArray(s?.assets) ? s.assets : [];
@@ -731,10 +791,13 @@
     clear(head);
     clear(body);
 
-    const colTitle = ui.breakdown === 'direction' ? 'Direction' : ui.breakdown === 'symbol' ? 'Symbol' : 'Market Regime';
+    const colTitle = ui.breakdown === 'direction' ? 'Direction'
+      : ui.breakdown === 'symbol' ? 'Symbol'
+        : ui.breakdown === 'news' ? 'News / Event Context'
+          : 'Market Regime';
     $('breakdownSub').textContent = btc
       ? `Benchmark BTC Buy-and-Hold: ${fmtPct(btc.retPct)} (from ${fmtPrice(btc.startPrice)})`
-      : 'Long/Short, Symbol, and Market Regime stats';
+      : 'Long/Short, Symbol, Market Regime, and News/Event stats';
 
     head.appendChild(el('tr', {}, [
       el('th', { className: 'sticky-col', text: colTitle }),
@@ -751,6 +814,14 @@
     const keyOf = (t) => {
       if (ui.breakdown === 'direction') return t.direction === 'LONG_BIAS' ? 'LONG' : 'SHORT';
       if (ui.breakdown === 'symbol') return t.symbol;
+      if (ui.breakdown === 'news') {
+        const tags = Array.isArray(t.entryNewsTags) ? t.entryNewsTags : [];
+        if (t.entryMacroPause) return 'CPI / FOMC Window';
+        if (tags.some((x) => x === 'EARNINGS' || x === 'EARNINGS_SOON')) return 'Earnings Context';
+        if (tags.some((x) => x === 'SECURITY' || x === 'REGULATORY' || x === 'MACRO')) return 'High-Impact News';
+        if (tags.some((x) => x === 'CROWDED_LONG' || x === 'CROWDED_SHORT')) return 'Crowded Funding';
+        return 'Normal / Unflagged';
+      }
       return t.entryRegime || 'LEGACY';
     };
 
@@ -1033,6 +1104,40 @@
             : 'Active 50% TP1 / 40% TP2 / 10% Runner trailing strategy (48h max hold).')
         : 'Legacy exit recorded before v5 reason tags.');
 
+    const assetCtx = (ui.state?.assets || []).find((a) => a.symbol === t.symbol);
+    const liveDeriv = assetCtx?.derivatives;
+    const fundingVal = t.entryFundingPct != null ? Number(t.entryFundingPct) : (liveDeriv?.fundingRatePct ?? null);
+    const oiVal = t.entryOiChange24hPct != null ? Number(t.entryOiChange24hPct) : (liveDeriv?.oiChange24hPct ?? null);
+    const derivLine = (fundingVal != null || oiVal != null)
+      ? el('div', { className: 'detail-note mono' }, [
+          el('strong', { text: 'Positioning (Crypto Perp): ' }),
+          el('span', { text: `Funding ${fundingVal != null ? `${fundingVal > 0 ? '+' : ''}${fundingVal.toFixed(4)}%` : '—'} • 24h OI Δ ${oiVal != null ? `${oiVal > 0 ? '+' : ''}${oiVal.toFixed(2)}%` : '—'}${liveDeriv?.source ? ` (${liveDeriv.source})` : ''}` })
+        ])
+      : null;
+
+    const tagPills = Array.isArray(t.entryNewsTags) && t.entryNewsTags.length
+      ? el('div', { className: 'factor-row' }, t.entryNewsTags.slice(0, 6).map((tg) => {
+          const [cls, label] = NEWS_TAG_META[tg] ?? ['pill-muted', tg];
+          return el('span', { className: `pill ${cls}`, text: label });
+        }))
+      : null;
+
+    // Matching headlines: trade-recorded headlines, or live watchlist news for that symbol
+    const headlines = (Array.isArray(t.relatedNews) && t.relatedNews.length)
+      ? t.relatedNews
+      : (Array.isArray(ui.state?.news) ? ui.state.news.filter((n) => Array.isArray(n.symbols) && n.symbols.includes(t.symbol)).slice(0, 2) : []);
+    const newsBox = headlines.length
+      ? el('div', { className: 'headline-mini-list' }, [
+          el('div', { className: 'headline-mini-title', text: 'Related Headlines (Context Only)' }),
+          ...headlines.map((h) => {
+            const safeUrl = sanitizeUrl(h.url);
+            return safeUrl
+              ? el('a', { className: 'headline-mini-link', href: safeUrl, target: '_blank', rel: 'noopener noreferrer', text: `• ${h.title} (${h.source || 'News'}) ↗` })
+              : el('span', { className: 'headline-mini-link', text: `• ${h.title} (${h.source || 'News'})` });
+          })
+        ])
+      : null;
+
     return el('div', { className: 'trade-drawer' }, [
       wrap,
       el('div', { className: 'detail-grid mono' }, [
@@ -1041,6 +1146,9 @@
         el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Regime' }), el('span', { text: REGIME_LABELS[t.entryRegime || 'LEGACY'] })]),
         el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: isRsi2 ? 'Exit Rule' : 'Entry Score / R:R' }), el('span', { text: isRsi2 ? '1D SMA(5) / 5% SL' : (t.entryScorePct != null ? `${Math.round(t.entryScorePct)}% / ${t.entryRr ?? '—'}` : 'Pre-v5') })])
       ]),
+      derivLine,
+      tagPills,
+      newsBox,
       el('div', { className: 'detail-note' }, [
         el('strong', { text: 'Why it triggered: ' }),
         el('span', { text: t.triggerReason || 'Signal met all system rules & R:R ≥ 1.5 (opened prior to v5 detailed logging).' })
@@ -1106,7 +1214,10 @@
               ui.market === 'ALL' && el('span', { className: 'pill pill-muted', text: t.assetClass === 'CRYPTO' ? 'CRYPTO' : 'STOCK' }),
               el('span', { className: `pill ${isLong ? 'pill-emerald' : 'pill-rose'}`, text: isLong ? 'LONG' : 'SHORT' }),
               el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
-              statusBadge(t, liveRef)
+              statusBadge(t, liveRef),
+              t.entryMacroPause && el('span', { className: 'pill pill-rose', text: 'EVENT' }),
+              Array.isArray(t.entryNewsTags) && t.entryNewsTags.includes('EARNINGS_SOON') && el('span', { className: 'pill pill-amber', text: 'EARN' }),
+              Array.isArray(ui.state?.news) && ui.state.news.some((n) => Array.isArray(n.symbols) && n.symbols.includes(t.symbol)) && el('span', { className: 'pill pill-sky', text: 'NEWS' })
             ]),
             el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${isOpen ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
           ]),
@@ -1218,13 +1329,18 @@
     clear(body);
 
     if (!assets.length) {
-      body.appendChild(el('tr', {}, el('td', { colspan: '10', className: 'neu', style: { textAlign: 'center', padding: '20px' }, text: 'No scanner rows to display yet.' })));
+      body.appendChild(el('tr', {}, el('td', { colspan: '12', className: 'neu', style: { textAlign: 'center', padding: '20px' }, text: 'No scanner rows to display yet.' })));
       return;
     }
 
     for (const a of assets) {
       const byCode = new Map((a.systems ?? []).map((s) => [s.code, s]));
       const hasLive = ui.livePrices.has(a.symbol);
+      const deriv = a.derivatives;
+      const fr = deriv?.fundingRatePct;
+      const oiChg = deriv?.oiChange24hPct;
+      const frCls = fr == null ? 'neu' : fr >= 0.03 ? 'warn' : fr <= -0.02 ? 'pos' : 'neu';
+      const oiCls = oiChg == null ? 'neu' : oiChg >= 5 ? 'pos' : oiChg <= -5 ? 'neg' : 'neu';
       body.appendChild(el('tr', {}, [
         el('td', { className: 'sticky-col' }, [
           el('div', { className: 'asset-sym-row' }, [
@@ -1234,6 +1350,8 @@
           el('span', { className: 'asset-name', text: `${a.name} • ${a.assetClass === 'CRYPTO' ? 'Crypto' : 'US Stock'}` })
         ]),
         el('td', { className: 'num mono', text: fmtPrice(priceMap.get(a.symbol) ?? a.price) }),
+        el('td', { className: `num mono ${frCls}`, text: fr != null ? `${fr > 0 ? '+' : ''}${fr.toFixed(4)}%` : '—' }),
+        el('td', { className: `num mono ${oiCls}`, text: oiChg != null ? `${oiChg > 0 ? '+' : ''}${oiChg.toFixed(2)}%` : '—' }),
         el('td', {}, regimePill(a.regime)),
         el('td', {}, trendPill(a.trend1d)),
         el('td', {}, trendPill(a.trend4h)),
@@ -1252,13 +1370,186 @@
             ? (entry.blockReason || 'Failed one or more mandatory entry gates (trigger, trend, orderflow, or R:R ≥ 1.5). Will populate exact gate reason on next scan.')
             : (entry.reason || 'All mandatory gates passed and R:R ≥ 1.5.');
           body.appendChild(el('tr', { className: 'scanner-explain-row' }, [
-            el('td', { colspan: '10' }, [
+            el('td', { colspan: '12' }, [
               el('strong', { text: `${a.symbol} • ${systemLabel(entry.code)} (${Math.round(Number(entry.scorePct ?? 0))}% — ${isWait ? 'NEUTRAL / BLOCKED' : entry.bias.replace('_BIAS', '')}): ` }),
               el('span', { text: detailText })
             ])
           ]));
         }
       }
+    }
+  }
+
+  function sanitizeUrl(url) {
+    if (typeof url !== 'string') return '';
+    return /^https?:\/\//i.test(url.trim()) ? url.trim() : '';
+  }
+
+  function getLiveMacroStatus() {
+    const now = Date.now();
+    const events = Array.isArray(ui.state?.macro?.upcomingEvents) && ui.state.macro.upcomingEvents.length
+      ? ui.state.macro.upcomingEvents
+      : MACRO_FALLBACK;
+    const HALF = 30 * 60_000;
+    const activeEvent = events.find((e) => Math.abs(now - Number(e.timestampMs)) <= HALF) || null;
+    const upcomingEvents = events
+      .filter((e) => Number(e.timestampMs) + HALF >= now)
+      .slice(0, 6)
+      .map((e) => ({ ...e, hoursAway: (Number(e.timestampMs) - now) / 3600_000 }));
+    return { inPauseWindow: Boolean(activeEvent), activeEvent, nextEvent: upcomingEvents[0] || null, upcomingEvents };
+  }
+
+  function fmtCountdown(ms) {
+    const diff = Number(ms) - Date.now();
+    if (Math.abs(diff) <= 30 * 60_000) return 'NOW (±30m)';
+    if (diff < 0) return 'Passed';
+    const hrs = Math.floor(diff / 3600_000);
+    if (hrs < 24) return `in ${hrs}h ${Math.floor((diff % 3600_000) / 60_000)}m`;
+    const days = Math.floor(hrs / 24);
+    return `in ${days}d ${hrs % 24}h`;
+  }
+
+  function renderEventCountdownStrip(macro) {
+    const strip = $('eventCountdownStrip');
+    if (!strip) return;
+    clear(strip);
+
+    if (macro.nextEvent) {
+      const ev = macro.nextEvent;
+      const urgent = ev.hoursAway <= 24;
+      strip.appendChild(el('div', { className: `event-chip${urgent ? ' urgent' : ''}` }, [
+        el('span', { className: `pill ${ev.type === 'FOMC' ? 'pill-orchid' : 'pill-amber'}`, text: ev.type }),
+        el('strong', { text: ev.label }),
+        el('span', { className: 'mono', text: fmtCountdown(ev.timestampMs) })
+      ]));
+    }
+
+    const earnings = Array.isArray(ui.state?.upcomingEarnings) ? ui.state.upcomingEarnings : [];
+    const topEarn = earnings
+      .filter((e) => e.daysAway >= -0.5)
+      .sort((a, b) => (a.affectsOpen === b.affectsOpen ? a.timestampMs - b.timestampMs : (a.affectsOpen ? -1 : 1)))
+      .slice(0, 3);
+    for (const e of topEarn) {
+      strip.appendChild(el('div', { className: `event-chip${e.affectsOpen ? ' open-hit' : ''}` }, [
+        el('span', { className: `pill ${e.affectsOpen ? 'pill-sky' : 'pill-muted'}`, text: e.affectsOpen ? 'OPEN EARN' : 'EARN' }),
+        el('strong', { text: e.symbol }),
+        el('span', { className: 'mono', text: `${e.utcDate} (${fmtCountdown(e.timestampMs)})` })
+      ]));
+    }
+    if (!strip.childNodes.length) {
+      strip.appendChild(el('div', { className: 'event-chip', text: 'No upcoming scheduled macro/earnings alerts' }));
+    }
+  }
+
+  function renderNews() {
+    const macro = getLiveMacroStatus();
+    const allNews = Array.isArray(ui.state?.news) ? ui.state.news : [];
+    const earnings = Array.isArray(ui.state?.upcomingEarnings) ? ui.state.upcomingEarnings : [];
+    const openSymbols = new Set((ui.state?.trades || []).filter((t) => t.status === 'OPEN').map((t) => t.symbol));
+    const marketSymbols = new Set(filterByMarket(ui.state?.assets || []).map((a) => a.symbol));
+
+    // Summary KPI strip
+    const sumRoot = $('newsSummaryStrip');
+    clear(sumRoot);
+    const highCount = allNews.filter((n) => n.severity === 'HIGH').length;
+    const openHits = allNews.filter((n) => n.affectsOpen).length;
+    const openEarn = earnings.filter((e) => e.affectsOpen).length;
+    const cards = [
+      { label: 'High-Impact News', value: `${highCount}`, sub: `${allNews.length} total tracked headlines`, cls: highCount ? 'warn' : 'neu' },
+      { label: 'Open Position Hits', value: `${openHits}`, sub: `${openSymbols.size} symbols currently open`, cls: openHits ? 'pos' : 'neu' },
+      { label: 'Next Macro Event', value: macro.nextEvent ? macro.nextEvent.type : '—', sub: macro.nextEvent ? fmtCountdown(macro.nextEvent.timestampMs) : 'Schedule pending', cls: macro.inPauseWindow ? 'neg' : '' },
+      { label: 'Upcoming Earnings', value: `${earnings.length}`, sub: openEarn ? `${openEarn} affect open stock trades` : 'Tracked US stocks', cls: openEarn ? 'warn' : 'neu' }
+    ];
+    for (const c of cards) {
+      sumRoot.appendChild(el('div', { className: 'hero-card' }, [
+        el('div', { className: 'hero-label', text: c.label }),
+        el('div', { className: `hero-val mono ${c.cls}`, text: c.value }),
+        el('div', { className: 'hero-sub', text: c.sub })
+      ]));
+    }
+
+    // Macro Schedule List
+    const macroList = $('macroScheduleList');
+    clear(macroList);
+    for (const ev of macro.upcomingEvents.slice(0, 6)) {
+      macroList.appendChild(el('div', { className: 'event-row' }, [
+        el('div', { className: 'event-row-left' }, [
+          el('span', { className: `pill ${ev.type === 'FOMC' ? 'pill-orchid' : 'pill-amber'}`, text: ev.type }),
+          el('div', {}, [
+            el('span', { className: 'event-row-label', text: ev.label }),
+            el('span', { className: 'event-row-meta mono', text: `${ev.utcIso.slice(0, 16).replace('T', ' ')} UTC • ${ev.note || ''}` })
+          ])
+        ]),
+        el('div', { className: `event-row-right mono ${ev.hoursAway <= 24 ? 'warn' : 'neu'}`, text: fmtCountdown(ev.timestampMs) })
+      ]));
+    }
+
+    // Earnings Schedule List
+    const earnList = $('earningsScheduleList');
+    clear(earnList);
+    const shownEarn = earnings.slice(0, 6);
+    if (!shownEarn.length) {
+      earnList.appendChild(el('div', { className: 'neu', style: { fontSize: '12px', padding: '8px' }, text: 'Earnings dates load automatically on the next cloud scan.' }));
+    } else {
+      for (const e of shownEarn) {
+        earnList.appendChild(el('div', { className: 'event-row' }, [
+          el('div', { className: 'event-row-left' }, [
+            el('span', { className: `pill ${e.affectsOpen ? 'pill-sky' : 'pill-muted'}`, text: e.affectsOpen ? 'OPEN' : 'STOCK' }),
+            el('div', {}, [
+              el('span', { className: 'event-row-label', text: `${e.symbol}${e.exchange ? ` (${e.exchange})` : ''}` }),
+              el('span', { className: 'event-row-meta mono', text: e.utcDate })
+            ])
+          ]),
+          el('div', { className: `event-row-right mono ${e.daysAway <= 7 ? 'warn' : 'neu'}`, text: fmtCountdown(e.timestampMs) })
+        ]));
+      }
+    }
+
+    // Filtered News Feed
+    const filtered = allNews.filter((n) => {
+      if (ui.market !== 'ALL') {
+        const syms = Array.isArray(n.symbols) ? n.symbols : [];
+        const isMacro = Array.isArray(n.tags) && n.tags.includes('MACRO');
+        if (!isMacro && syms.length && !syms.some((s) => marketSymbols.has(s))) return false;
+      }
+      if (ui.newsFilter === 'OPEN') return Boolean(n.affectsOpen);
+      if (ui.newsFilter === 'HIGH') return n.severity === 'HIGH';
+      if (ui.newsFilter === 'MACRO') return Array.isArray(n.tags) && n.tags.includes('MACRO');
+      if (ui.newsFilter === 'EARNINGS') return Array.isArray(n.tags) && n.tags.includes('EARNINGS');
+      if (ui.newsFilter === 'SEC') return Array.isArray(n.tags) && (n.tags.includes('SECURITY') || n.tags.includes('REGULATORY'));
+      return true;
+    });
+
+    $('newsCountLabel').textContent = `${filtered.length} headline${filtered.length === 1 ? '' : 's'} shown • Observe & tag only (never blocks S1–S4)`;
+    const feed = $('newsFeedList');
+    clear(feed);
+    if (!filtered.length) {
+      feed.appendChild(el('div', { className: 'empty-state', text: allNews.length ? 'No headlines match this filter.' : 'Free RSS headlines populate on the next cloud scan (tap Refresh after Actions runs).' }));
+      return;
+    }
+
+    for (const n of filtered) {
+      const safeUrl = sanitizeUrl(n.url);
+      const badges = [];
+      if (n.affectsOpen) badges.push(el('span', { className: 'pill pill-sky', text: 'OPEN POS' }));
+      if (n.severity === 'HIGH') badges.push(el('span', { className: 'pill pill-amber', text: 'HIGH' }));
+      for (const tg of (n.tags || []).slice(0, 3)) {
+        const [cls, lbl] = NEWS_TAG_META[tg] ?? ['pill-muted', tg];
+        badges.push(el('span', { className: `pill ${cls}`, text: lbl }));
+      }
+      for (const sym of (n.symbols || []).slice(0, 3)) {
+        badges.push(el('span', { className: 'pill pill-gold mono', text: sym }));
+      }
+      feed.appendChild(el('article', { className: `news-card${n.affectsOpen ? ' is-open-pos' : n.severity === 'HIGH' ? ' is-high' : ''}` }, [
+        el('div', { className: 'news-card-badges' }, badges),
+        safeUrl
+          ? el('a', { className: 'news-title-link', href: safeUrl, target: '_blank', rel: 'noopener noreferrer', text: `${n.title} ↗` })
+          : el('div', { className: 'news-title-link', text: n.title }),
+        el('div', { className: 'news-foot mono' }, [
+          el('span', { text: n.source || 'News Feed' }),
+          el('span', { text: fmtRelative(n.publishedAtMs) })
+        ])
+      ]));
     }
   }
 
@@ -1278,8 +1569,10 @@
       renderBreakdowns(scopedTrades, priceMap, btc);
     } else if (ui.view === 'trades') {
       renderTrades(scopedTrades, priceMap);
-    } else {
+    } else if (ui.view === 'signals') {
       renderScanner(priceMap);
+    } else {
+      renderNews();
     }
   }
 
@@ -1432,6 +1725,14 @@
         const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
         renderBreakdowns(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm, getBtcBenchmark(pm));
       }
+    });
+  });
+
+  document.querySelectorAll('[data-news]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.newsFilter = btn.dataset.news;
+      document.querySelectorAll('[data-news]').forEach((c) => c.classList.toggle('active', c === btn));
+      if (ui.state) renderNews();
     });
   });
 
