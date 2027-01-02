@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  ema,
   computeSnapshot,
   computeAnchoredVwap,
   computeVolumeProfile,
@@ -242,16 +243,38 @@ function hasSmcTrigger(isBull, snaps) {
   return false;
 }
 
+function classifyRegime(macro, htf) {
+  if (!htf) return { regime: 'CHOP_RANGE', adx: 0 };
+  const adxVal = Number(htf.currentAdx ?? 0);
+  const mTrend = macro?.trendDirection ?? htf.trendDirection ?? 'NEUTRAL';
+  if (adxVal >= 22 && mTrend === 'BULLISH') return { regime: 'BULL_TREND', adx: adxVal };
+  if (adxVal >= 22 && mTrend === 'BEARISH') return { regime: 'BEAR_TREND', adx: adxVal };
+  return { regime: 'CHOP_RANGE', adx: adxVal };
+}
+
+function roundSig(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  if (v >= 1000) return Number(v.toFixed(2));
+  if (v >= 1) return Number(v.toFixed(4));
+  return Number(v.toFixed(6));
+}
+
 // ===== 4 CONCURRENT SYSTEMS (S1..S4) =====
 function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const htf = s4h && s4h.closedCandles.length >= 20 ? s4h : s1h && s1h.closedCandles.length >= 20 ? s1h : null;
   const mid = s1h && s1h.closedCandles.length >= 20 ? s1h : htf;
   if (!htf || !mid || price <= 0) {
-    return SYSTEMS.map((s) => ({ systemCode: s.code, bias: 'WAIT', scorePct: 0, entryPrice: price, stopLossPrice: price, target1Price: price, target2Price: price, rr: 0 }));
+    return SYSTEMS.map((s) => ({
+      systemCode: s.code, bias: 'WAIT', scorePct: 0, entryPrice: price,
+      stopLossPrice: price, target1Price: price, target2Price: price, rr: 0,
+      reason: 'Insufficient candle history', blockReason: 'Insufficient data', factors: [], regime: 'CHOP_RANGE', adx: 0
+    }));
   }
   const macro = s1d && s1d.closedCandles.length >= 100 ? s1d : htf;
   const midAtr = Math.max(price * 0.004, Math.min(price * 0.045, mid.currentAtr));
   const htfAtr = Math.max(price * 0.004, Math.min(price * 0.05, htf.currentAtr));
+  const { regime, adx } = classifyRegime(macro, htf);
 
   // S1: 4-Factor Institutional Confluence
   const crt = detectCrtSweep(htf, price);
@@ -264,9 +287,27 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const s1s = (emaBear1 ? 25 : 0) + (wick.bearZone ? 25 : 0) + (crt.bearSweep ? 25 : 0) + (smcBear ? 25 : 0);
   const lean1 = b1 >= s1s;
   const lv1 = buildLevels(lean1, price, lean1 ? (wick.sl ?? crt.invalidation ?? price - midAtr * 1.55) : (wick.sl ?? crt.invalidation ?? price + midAtr * 1.55), midAtr, crt.tp1, crt.tp2);
-  const pass1 = lean1 ? [emaBull1, wick.bullZone, crt.bullSweep, smcBull].filter(Boolean).length : [emaBear1, wick.bearZone, crt.bearSweep, smcBear].filter(Boolean).length;
-  const bias1 = lv1.rr >= MIN_RR && pass1 >= 3 && (lean1 ? (crt.bullSweep || wick.bullSignal) && smcBull : (crt.bearSweep || wick.bearSignal) && smcBear)
+  const s1EmaOk = lean1 ? emaBull1 : emaBear1;
+  const s1WickOk = lean1 ? wick.bullZone : wick.bearZone;
+  const s1CrtOk = lean1 ? crt.bullSweep : crt.bearSweep;
+  const s1SmcOk = lean1 ? smcBull : smcBear;
+  const s1TrigOk = lean1 ? (crt.bullSweep || wick.bullSignal) : (crt.bearSweep || wick.bearSignal);
+  const pass1 = [s1EmaOk, s1WickOk, s1CrtOk, s1SmcOk].filter(Boolean).length;
+  const bias1 = lv1.rr >= MIN_RR && pass1 >= 3 && s1TrigOk && s1SmcOk
     ? (lean1 ? 'LONG_BIAS' : 'SHORT_BIAS') : 'WAIT';
+  const s1Blocks = [];
+  if (pass1 < 3) s1Blocks.push(`Only ${pass1}/4 factors (need 3+)`);
+  if (!s1TrigOk) s1Blocks.push('No active CRT sweep or wick rejection');
+  if (!s1SmcOk) s1Blocks.push('Missing SMC trigger (CHoCH/BOS/FVG)');
+  if (lv1.rr < MIN_RR) s1Blocks.push(`R:R ${lv1.rr.toFixed(2)} < ${MIN_RR}`);
+  const s1Factors = [
+    { name: 'EMA200', pass: s1EmaOk },
+    { name: 'Wick Zone', pass: s1WickOk },
+    { name: 'CRT Sweep', pass: s1CrtOk },
+    { name: 'SMC Trigger', pass: s1SmcOk }
+  ];
+  const s1PassedNames = s1Factors.filter((f) => f.pass).map((f) => f.name).join(' + ');
+  const s1Reason = `${lean1 ? 'Bull' : 'Bear'} ${pass1}/4: ${s1PassedNames || 'None'} (R:R ${lv1.rr.toFixed(2)})`;
 
   // S2: VWAP + Volume Profile + CVD Proxy + RSI Divergence (supports INVERT_S2)
   const vwap = computeAnchoredVwap(mid.closedCandles, 60);
@@ -286,15 +327,33 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const s2s = (vs ? 25 : 0) + (vps ? 25 : 0) + (cs ? 25 : 0) + (rs ? 25 : 0);
   const lean2 = b2 >= s2s;
   const rawLv2 = buildLevels(lean2, price, lean2 ? Math.min(vp.valueAreaLow, vwap.value) - midAtr * 0.55 : Math.max(vp.valueAreaHigh, vwap.value) + midAtr * 0.55, midAtr, lean2 && vp.valueAreaHigh > price ? vp.valueAreaHigh : !lean2 && vp.valueAreaLow < price ? vp.valueAreaLow : null);
-  const pass2 = lean2 ? [vb, vpb, cb, rb].filter(Boolean).length : [vs, vps, cs, rs].filter(Boolean).length;
+  const s2VwapOk = lean2 ? vb : vs;
+  const s2VpOk = lean2 ? vpb : vps;
+  const s2CvdOk = lean2 ? cb : cs;
+  const s2RsiOk = lean2 ? rb : rs;
+  const pass2 = [s2VwapOk, s2VpOk, s2CvdOk, s2RsiOk].filter(Boolean).length;
   const htfOk = lean2 ? htf.trendStrengthScore > -55 : htf.trendStrengthScore < 55;
   const ofEdge = lean2 ? (cvd.bullishAbsorption || rdiv.bullishDivergence || (cvd.slopeBullish && price >= vwap.value)) : (cvd.bearishAbsorption || rdiv.bearishDivergence || (!cvd.slopeBullish && price <= vwap.value));
-  const rawBias2 = rawLv2.rr >= MIN_RR && htfOk && pass2 >= 3 && ofEdge && (lean2 ? vb : vs)
+  const rawBias2 = rawLv2.rr >= MIN_RR && htfOk && pass2 >= 3 && ofEdge && s2VwapOk
     ? (lean2 ? 'LONG_BIAS' : 'SHORT_BIAS') : 'WAIT';
   const bias2 = !INVERT_S2 ? rawBias2 : rawBias2 === 'LONG_BIAS' ? 'SHORT_BIAS' : rawBias2 === 'SHORT_BIAS' ? 'LONG_BIAS' : 'WAIT';
   const execLong2 = INVERT_S2 ? !lean2 : lean2;
   const rDist2 = Math.abs(price - rawLv2.sl);
   const lv2 = INVERT_S2 ? buildLevels(execLong2, price, execLong2 ? price - rDist2 : price + rDist2, midAtr, execLong2 && vp.valueAreaHigh > price ? vp.valueAreaHigh : !execLong2 && vp.valueAreaLow < price ? vp.valueAreaLow : null) : rawLv2;
+  const s2Blocks = [];
+  if (pass2 < 3) s2Blocks.push(`Only ${pass2}/4 factors (need 3+)`);
+  if (!s2VwapOk) s2Blocks.push('Price not aligned with VWAP');
+  if (!ofEdge) s2Blocks.push('No orderflow/divergence edge (CVD or RSI div)');
+  if (!htfOk) s2Blocks.push('4H trend strongly opposes');
+  if (rawLv2.rr < MIN_RR) s2Blocks.push(`R:R ${rawLv2.rr.toFixed(2)} < ${MIN_RR}`);
+  const s2Factors = [
+    { name: 'VWAP', pass: s2VwapOk },
+    { name: 'Vol Profile', pass: s2VpOk },
+    { name: 'CVD Flow', pass: s2CvdOk },
+    { name: 'RSI/Div', pass: s2RsiOk }
+  ];
+  const s2PassedNames = s2Factors.filter((f) => f.pass).map((f) => f.name).join(' + ');
+  const s2Reason = `${INVERT_S2 ? `Inverted raw ${lean2 ? 'LONG' : 'SHORT'}` : (lean2 ? 'LONG' : 'SHORT')} (${pass2}/4): ${s2PassedNames || 'None'} (R:R ${lv2.rr.toFixed(2)})`;
 
   // S3: Trend Pullback + Volatility Filter
   const biasBull3 = macro.currentEma50 > macro.currentEma200 && price >= macro.currentEma200 * 0.992;
@@ -306,8 +365,24 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const s3s = (biasBear3 ? 30 : 0) + (adxStrong ? 20 : htf.currentAdx >= 20 ? 10 : 0) + (fib.inBearGoldenZone ? 25 : 0) + (obv.bearishTrend ? 25 : 0);
   const lean3 = b3 >= s3s;
   const lv3 = buildLevels(lean3, price, lean3 ? fib.bullZoneLow - htfAtr * 0.65 : fib.bearZoneHigh + htfAtr * 0.65, htfAtr, lean3 && fib.swingHigh > price ? fib.swingHigh : !lean3 && fib.swingLow < price ? fib.swingLow : null);
-  const bias3 = lv3.rr >= MIN_RR && adxStrong && (lean3 ? biasBull3 && fib.inBullGoldenZone && obv.bullishTrend : biasBear3 && fib.inBearGoldenZone && obv.bearishTrend)
+  const s3BiasOk = lean3 ? biasBull3 : biasBear3;
+  const s3FibOk = lean3 ? fib.inBullGoldenZone : fib.inBearGoldenZone;
+  const s3ObvOk = lean3 ? obv.bullishTrend : obv.bearishTrend;
+  const bias3 = lv3.rr >= MIN_RR && adxStrong && s3BiasOk && s3FibOk && s3ObvOk
     ? (lean3 ? 'LONG_BIAS' : 'SHORT_BIAS') : 'WAIT';
+  const s3Blocks = [];
+  if (!s3BiasOk) s3Blocks.push('EMA50/200 trend not aligned');
+  if (!adxStrong) s3Blocks.push(`ADX ${htf.currentAdx.toFixed(1)} < 25`);
+  if (!s3FibOk) s3Blocks.push('Outside Fib 0.618 golden zone');
+  if (!s3ObvOk) s3Blocks.push('OBV trend not confirming');
+  if (lv3.rr < MIN_RR) s3Blocks.push(`R:R ${lv3.rr.toFixed(2)} < ${MIN_RR}`);
+  const s3Factors = [
+    { name: 'EMA50/200', pass: s3BiasOk },
+    { name: `ADX ${htf.currentAdx.toFixed(0)}`, pass: adxStrong },
+    { name: 'Fib Zone', pass: s3FibOk },
+    { name: 'OBV', pass: s3ObvOk }
+  ];
+  const s3Reason = `${lean3 ? 'Bull' : 'Bear'} pullback: EMA50/200 + ADX ${htf.currentAdx.toFixed(1)} + Fib + OBV (R:R ${lv3.rr.toFixed(2)})`;
 
   // S4: Weighted Confluence Scoring Engine (CP-SCI proxy)
   const vp4 = computeVolumeProfile(htf.closedCandles, 96, 24, price, htfAtr);
@@ -335,12 +410,25 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const lv4 = buildLevels(lean4, price, lean4 ? price - slDist4 : price + slDist4, htfAtr);
   const atrHealthy = htf.currentAtrPct >= 0.35 && htf.currentAtrPct <= 6.5;
   const bias4 = lv4.rr >= MIN_RR && atrHealthy && score4 >= 72 && ema200Ok && vpOk ? (lean4 ? 'LONG_BIAS' : 'SHORT_BIAS') : 'WAIT';
+  const s4Blocks = [];
+  if (score4 < 72) s4Blocks.push(`Score ${score4} < 72`);
+  if (!ema200Ok) s4Blocks.push(lean4 ? 'Price below macro EMA200' : 'Price above macro EMA200');
+  if (!vpOk) s4Blocks.push('Volume Profile POC/HVN filter blocked');
+  if (!atrHealthy) s4Blocks.push(`ATR ${htf.currentAtrPct.toFixed(2)}% outside 0.35–6.5%`);
+  if (lv4.rr < MIN_RR) s4Blocks.push(`R:R ${lv4.rr.toFixed(2)} < ${MIN_RR}`);
+  const s4Factors = [
+    { name: `Score ${score4}`, pass: score4 >= 72 },
+    { name: 'EMA200', pass: ema200Ok },
+    { name: 'Vol Profile', pass: vpOk },
+    { name: `ATR ${htf.currentAtrPct.toFixed(1)}%`, pass: atrHealthy }
+  ];
+  const s4Reason = `Weighted ${lean4 ? 'Bull' : 'Bear'} score ${score4}/100, EMA200 + VP + ATR ${htf.currentAtrPct.toFixed(2)}%`;
 
   return [
-    { systemCode: 'S1_INST', bias: bias1, scorePct: Math.max(b1, s1s), entryPrice: price, stopLossPrice: lv1.sl, target1Price: lv1.tp1, target2Price: lv1.tp2, rr: lv1.rr },
-    { systemCode: 'S2_VWAP', bias: bias2, scorePct: Math.max(b2, s2s), entryPrice: price, stopLossPrice: lv2.sl, target1Price: lv2.tp1, target2Price: lv2.tp2, rr: lv2.rr },
-    { systemCode: 'S3_TREND', bias: bias3, scorePct: Math.max(b3, s3s), entryPrice: price, stopLossPrice: lv3.sl, target1Price: lv3.tp1, target2Price: lv3.tp2, rr: lv3.rr },
-    { systemCode: 'S4_SCORE', bias: bias4, scorePct: score4, entryPrice: price, stopLossPrice: lv4.sl, target1Price: lv4.tp1, target2Price: lv4.tp2, rr: lv4.rr }
+    { systemCode: 'S1_INST', bias: bias1, scorePct: Math.max(b1, s1s), entryPrice: price, stopLossPrice: lv1.sl, target1Price: lv1.tp1, target2Price: lv1.tp2, rr: lv1.rr, reason: s1Reason, blockReason: bias1 === 'WAIT' ? s1Blocks.join(' • ') : '', factors: s1Factors, regime, adx },
+    { systemCode: 'S2_VWAP', bias: bias2, scorePct: Math.max(b2, s2s), entryPrice: price, stopLossPrice: lv2.sl, target1Price: lv2.tp1, target2Price: lv2.tp2, rr: lv2.rr, reason: s2Reason, blockReason: bias2 === 'WAIT' ? s2Blocks.join(' • ') : '', factors: s2Factors, regime, adx },
+    { systemCode: 'S3_TREND', bias: bias3, scorePct: Math.max(b3, s3s), entryPrice: price, stopLossPrice: lv3.sl, target1Price: lv3.tp1, target2Price: lv3.tp2, rr: lv3.rr, reason: s3Reason, blockReason: bias3 === 'WAIT' ? s3Blocks.join(' • ') : '', factors: s3Factors, regime, adx },
+    { systemCode: 'S4_SCORE', bias: bias4, scorePct: score4, entryPrice: price, stopLossPrice: lv4.sl, target1Price: lv4.tp1, target2Price: lv4.tp2, rr: lv4.rr, reason: s4Reason, blockReason: bias4 === 'WAIT' ? s4Blocks.join(' • ') : '', factors: s4Factors, regime, adx }
   ];
 }
 
@@ -363,44 +451,90 @@ function blendedReturn(isLong, entry, tp1, tp2, exitOrPrice, tp1Hit, tp2Hit) {
   return netReturnPct(isLong, entry, exitOrPrice);
 }
 
+function runnerTrailInfo(isLong, entry, tp1, tp2, best) {
+  const tp1Dist = Math.abs(tp1 - entry);
+  const extraRaw = Math.abs(tp2 - tp1);
+  const extra = extraRaw > 1e-9 ? extraRaw : tp1Dist * 0.6;
+  const fav = Math.max(0, isLong ? best - entry : entry - best);
+  const ext = extra > 1e-9 ? Math.max(0, (fav - (tp1Dist + extraRaw)) / extra) : 0;
+  const mult = ext >= 2.0 ? 0.35 : ext >= 1.0 ? 0.50 : 0.65;
+  const floor = isLong ? tp1 + 0.5 * extra : tp1 - 0.5 * extra;
+  const trail = isLong ? best - mult * extra : best + mult * extra;
+  const cand = isLong ? Math.max(floor, trail) : Math.min(floor, trail);
+  return { cand, mult, ext, tierLabel: `${mult.toFixed(2)}×` };
+}
+
 function protectedSl(isLong, entry, sl, tp1, tp2, best) {
   const tp1Dist = Math.abs(tp1 - entry);
-  if (tp1Dist <= 1e-9) return sl;
+  if (tp1Dist <= 1e-9) return { sl, tier: null };
   const fav = Math.max(0, isLong ? best - entry : entry - best);
   const prog = fav / tp1Dist;
   const feeBuf = RT_COST_PCT / 100 + 0.001;
   const extraRaw = Math.abs(tp2 - tp1);
-  const extra = extraRaw > 1e-9 ? extraRaw : tp1Dist * 0.6;
 
-  // Past TP2: keep 10% runner alive with locked profit floor & trailing stop (no TP2 ceiling)
+  // Past TP2: keep 10% runner alive with tiered Chandelier trailing stop (0.65× -> 0.50× -> 0.35×)
   if (fav >= tp1Dist + extraRaw - 1e-9 && extraRaw > 1e-9) {
-    const floor = isLong ? tp1 + 0.5 * extra : tp1 - 0.5 * extra;
-    const trail = isLong ? best - 0.65 * extra : best + 0.65 * extra;
-    const cand = isLong ? Math.max(floor, trail) : Math.min(floor, trail);
-    return isLong ? Math.max(sl, cand) : Math.min(sl, cand);
+    const info = runnerTrailInfo(isLong, entry, tp1, tp2, best);
+    const nextSl = isLong ? Math.max(sl, info.cand) : Math.min(sl, info.cand);
+    return { sl: nextSl, tier: info.tierLabel };
   }
 
   let cand = null;
   if (extraRaw > 1e-9 && fav >= tp1Dist + 0.5 * extraRaw) cand = tp1;
   else if (prog >= 0.78) cand = isLong ? entry + 0.45 * tp1Dist : entry - 0.45 * tp1Dist;
   else if (prog >= 0.55) cand = isLong ? entry * (1 + feeBuf) : entry * (1 - feeBuf);
-  if (cand == null) return sl;
+  if (cand == null) return { sl, tier: null };
   const cap = extraRaw > 1e-9 && prog >= 1 ? (isLong ? tp2 * 0.998 : tp2 * 1.002) : (isLong ? tp1 * 0.998 : tp1 * 1.002);
-  return isLong ? Math.min(cap, Math.max(sl, cand)) : Math.max(cap, Math.min(sl, cand));
+  return { sl: isLong ? Math.min(cap, Math.max(sl, cand)) : Math.max(cap, Math.min(sl, cand)), tier: null };
 }
 
 function stopStatus(net) {
   return net > 0.12 ? 'HIT_TRAIL_PROFIT' : net >= -0.15 ? 'BREAKEVEN' : 'HIT_SL';
 }
 
-function updateOpenTrade(t, bars, livePrice, now) {
+function stopExitReason(status, tp2Hit, tp1Hit) {
+  if (tp2Hit) return 'RUNNER_TRAIL_SL';
+  if (tp1Hit) return 'TP1_TRAIL_SL';
+  if (status === 'HIT_TRAIL_PROFIT') return 'TRAIL_PROFIT_SL';
+  if (status === 'BREAKEVEN') return 'BREAKEVEN_STOP';
+  return 'INITIAL_SL_HIT';
+}
+
+function sampleSparkline(entryPrice, bars, finalPrice) {
+  const pts = [roundSig(entryPrice)];
+  const closes = bars.map((b) => b.close).filter((c) => Number.isFinite(c) && c > 0);
+  const maxMid = 22;
+  if (closes.length <= maxMid) {
+    for (const c of closes) pts.push(roundSig(c));
+  } else {
+    for (let i = 0; i < maxMid; i++) {
+      const idx = Math.round((i / (maxMid - 1)) * (closes.length - 1));
+      pts.push(roundSig(closes[idx]));
+    }
+  }
+  if (Number.isFinite(finalPrice) && finalPrice > 0) pts.push(roundSig(finalPrice));
+  return pts;
+}
+
+function build15mEma20Map(c15m) {
+  const closed = (c15m ?? []).filter((c) => c.isClosed);
+  if (closed.length < 20) return new Map();
+  const vals = ema(closed.map((c) => c.close), 20);
+  const map = new Map();
+  for (let i = 0; i < closed.length; i++) map.set(closed[i].timestampMs, vals[i]);
+  return map;
+}
+
+function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null) {
   if (t.status !== 'OPEN') return t;
   const isLong = t.direction === 'LONG_BIAS';
   let best = t.bestPriceSeen;
   let worst = t.worstPriceSeen;
   let tp1Hit = isLong ? best >= t.target1Price - 1e-9 : best <= t.target1Price + 1e-9;
   let tp2Hit = isLong ? best >= t.target2Price - 1e-9 : best <= t.target2Price + 1e-9;
-  let sl = protectedSl(isLong, t.entryPrice, t.stopLossPrice, t.target1Price, t.target2Price, best);
+  let p = protectedSl(isLong, t.entryPrice, t.stopLossPrice, t.target1Price, t.target2Price, best);
+  let sl = p.sl;
+  let tier = p.tier;
 
   for (const b of bars) {
     if (b.timestampMs < t.openedAtMs) continue;
@@ -409,7 +543,8 @@ function updateOpenTrade(t, bars, livePrice, now) {
       worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
       const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, sl, tp1Hit, tp2Hit);
       const status = tp2Hit ? 'HIT_TP2' : tp1Hit ? 'HIT_TP1' : stopStatus(net);
-      return { ...t, status, stopLossPrice: sl, closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+      const sparkline = sampleSparkline(t.entryPrice, bars.filter((x) => x.timestampMs <= b.timestampMs), sl);
+      return { ...t, status, stopLossPrice: sl, runnerTrailTier: tier, exitReason: stopExitReason(status, tp2Hit, tp1Hit), closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now, sparkline };
     }
     best = isLong ? Math.max(best, b.high) : Math.min(best, b.low);
     worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
@@ -418,7 +553,21 @@ function updateOpenTrade(t, bars, livePrice, now) {
       tp1Hit = true;
       tp2Hit = true;
     }
-    sl = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    sl = p.sl;
+    tier = p.tier;
+
+    // Runner momentum exit: if 10% runner extended >= 0.5x past TP2 and a 15m bar closes against EMA20
+    if (tp2Hit && b.isClosed && ema20Map15m && ema20Map15m.has(b.timestampMs)) {
+      const info = runnerTrailInfo(isLong, t.entryPrice, t.target1Price, t.target2Price, best);
+      const e20 = ema20Map15m.get(b.timestampMs);
+      const reversed = isLong ? b.close < e20 : b.close > e20;
+      if (info.ext >= 0.5 && reversed) {
+        const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, b.close, true, true);
+        const sparkline = sampleSparkline(t.entryPrice, bars.filter((x) => x.timestampMs <= b.timestampMs), b.close);
+        return { ...t, status: 'HIT_TP2', stopLossPrice: sl, runnerTrailTier: tier, exitReason: 'RUNNER_EMA20_EXIT', closedAtMs: Math.max(t.openedAtMs, b.timestampMs), exitPrice: b.close, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now, sparkline };
+      }
+    }
   }
 
   if (livePrice > 0) {
@@ -426,7 +575,8 @@ function updateOpenTrade(t, bars, livePrice, now) {
     if (isLong ? livePrice <= sl : livePrice >= sl) {
       const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, sl, tp1Hit, tp2Hit);
       const status = tp2Hit ? 'HIT_TP2' : tp1Hit ? 'HIT_TP1' : stopStatus(net);
-      return { ...t, status, stopLossPrice: sl, closedAtMs: now, exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+      const sparkline = sampleSparkline(t.entryPrice, bars, sl);
+      return { ...t, status, stopLossPrice: sl, runnerTrailTier: tier, exitReason: stopExitReason(status, tp2Hit, tp1Hit), closedAtMs: now, exitPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now, sparkline };
     }
     best = isLong ? Math.max(best, livePrice) : Math.min(best, livePrice);
     if (isLong ? livePrice >= t.target1Price - 1e-9 : livePrice <= t.target1Price + 1e-9) tp1Hit = true;
@@ -434,16 +584,20 @@ function updateOpenTrade(t, bars, livePrice, now) {
       tp1Hit = true;
       tp2Hit = true;
     }
-    sl = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    p = protectedSl(isLong, t.entryPrice, sl, t.target1Price, t.target2Price, best);
+    sl = p.sl;
+    tier = p.tier;
   }
 
   if (now - t.openedAtMs >= MAX_HOLD_MS && livePrice > 0) {
     const net = blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, livePrice, tp1Hit, tp2Hit);
-    return { ...t, status: tp2Hit ? 'HIT_TP2' : 'EXPIRED', stopLossPrice: sl, closedAtMs: now, exitPrice: livePrice, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now };
+    const sparkline = sampleSparkline(t.entryPrice, bars, livePrice);
+    return { ...t, status: tp2Hit ? 'HIT_TP2' : 'EXPIRED', stopLossPrice: sl, runnerTrailTier: tier, exitReason: 'MAX_HOLD_48H', closedAtMs: now, exitPrice: livePrice, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: 0, realizedPnlPct: net, lastCheckedAtMs: now, sparkline };
   }
 
   const unreal = livePrice > 0 ? blendedReturn(isLong, t.entryPrice, t.target1Price, t.target2Price, livePrice, tp1Hit, tp2Hit) : t.unrealizedPnlPct;
-  return { ...t, stopLossPrice: sl, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: unreal, lastCheckedAtMs: now };
+  const sparkline = sampleSparkline(t.entryPrice, bars, livePrice > 0 ? livePrice : t.entryPrice);
+  return { ...t, stopLossPrice: sl, runnerTrailTier: tier, bestPriceSeen: best, worstPriceSeen: worst, unrealizedPnlPct: unreal, lastCheckedAtMs: now, sparkline };
 }
 
 function stitchBars(openedAtMs, c15m, c1h, c4h) {
@@ -516,16 +670,17 @@ async function main() {
     const evals = evaluateFourSystems(price, s1d, s4h, s1h, s15m);
 
     // Update open trades for this asset
+    const ema20Map15m = build15mEma20Map(c15m);
     const justClosed = new Set();
     for (let i = 0; i < trades.length; i++) {
       const t = trades[i];
       if (t.symbol !== pair.symbol || t.status !== 'OPEN' || price <= 0) continue;
       const bars = stitchBars(t.openedAtMs, c15m, c1h, c4h);
-      const upd = updateOpenTrade(t, bars, price, now);
+      const upd = updateOpenTrade(t, bars, price, now, ema20Map15m);
       trades[i] = upd;
       if (upd.status !== 'OPEN') {
         justClosed.add(upd.systemCode);
-        alerts.push(`CLOSED ${upd.systemCode} ${upd.symbol} (${upd.status}): ${upd.realizedPnlPct >= 0 ? '+' : ''}${upd.realizedPnlPct.toFixed(2)}%`);
+        alerts.push(`CLOSED ${upd.systemCode} ${upd.symbol} (${upd.status}${upd.exitReason ? ` • ${upd.exitReason}` : ''}): ${upd.realizedPnlPct >= 0 ? '+' : ''}${upd.realizedPnlPct.toFixed(2)}%`);
       }
     }
 
@@ -547,9 +702,19 @@ async function main() {
             direction: ev.bias,
             status: 'OPEN',
             entryPrice: ev.entryPrice,
+            initialStopLossPrice: ev.stopLossPrice,
             stopLossPrice: ev.stopLossPrice,
             target1Price: ev.target1Price,
             target2Price: ev.target2Price,
+            entryRr: Number(ev.rr.toFixed(2)),
+            entryScorePct: ev.scorePct,
+            entryRegime: ev.regime,
+            entryAdx: Number(ev.adx.toFixed(1)),
+            triggerReason: ev.reason,
+            triggerFactors: ev.factors,
+            runnerTrailTier: null,
+            exitReason: null,
+            sparkline: [roundSig(ev.entryPrice)],
             bestPriceSeen: ev.entryPrice,
             worstPriceSeen: ev.entryPrice,
             unrealizedPnlPct: -RT_COST_PCT,
@@ -565,6 +730,7 @@ async function main() {
       }
     }
 
+    const { regime, adx } = classifyRegime(s1d && s1d.closedCandles.length >= 100 ? s1d : s4h, s4h ?? s1h);
     assetsOut.push({
       symbol: pair.symbol,
       name: pair.name,
@@ -573,8 +739,49 @@ async function main() {
       trend1d: s1d?.trendDirection ?? 'NEUTRAL',
       trend4h: s4h?.trendDirection ?? 'NEUTRAL',
       trend1h: s1h?.trendDirection ?? 'NEUTRAL',
-      systems: evals.map((e) => ({ code: e.systemCode, bias: e.bias, scorePct: e.scorePct }))
+      regime,
+      adx: Number(adx.toFixed(1)),
+      systems: evals.map((e) => ({
+        code: e.systemCode,
+        bias: e.bias,
+        scorePct: e.scorePct,
+        reason: e.reason,
+        blockReason: e.blockReason
+      }))
     });
+  }
+
+  // Update BTC Buy-and-Hold benchmark history (seeded from earliest BTC trade entry if available)
+  const btcAsset = assetsOut.find((a) => a.symbol === 'BTCUSDT' && a.price > 0);
+  if (btcAsset) {
+    const earliestBtcTrade = trades
+      .filter((t) => t.symbol === 'BTCUSDT' && t.entryPrice > 0)
+      .sort((a, b) => a.openedAtMs - b.openedAtMs)[0];
+    if (!state.btcBenchmark || !state.btcBenchmark.startPrice) {
+      const startPrice = earliestBtcTrade?.entryPrice ?? btcAsset.price;
+      const startAtMs = earliestBtcTrade?.openedAtMs ?? now;
+      state.btcBenchmark = {
+        symbol: 'BTCUSDT',
+        startPrice,
+        startAtMs,
+        history: [{ t: startAtMs, p: roundSig(startPrice) }]
+      };
+    }
+    const hist = Array.isArray(state.btcBenchmark.history) ? state.btcBenchmark.history : [];
+    const lastPt = hist[hist.length - 1];
+    if (!lastPt || now - lastPt.t >= 5 * 60_000) {
+      hist.push({ t: now, p: roundSig(btcAsset.price) });
+    } else {
+      lastPt.p = roundSig(btcAsset.price);
+    }
+    // Cap history at 160 points while preserving anchor point
+    if (hist.length > 160) {
+      const first = hist[0];
+      const rest = hist.slice(1).filter((_, idx, arr) => idx % 2 === 0 || idx === arr.length - 1);
+      state.btcBenchmark.history = [first, ...rest];
+    } else {
+      state.btcBenchmark.history = hist;
+    }
   }
 
   state.updatedAtMs = now;

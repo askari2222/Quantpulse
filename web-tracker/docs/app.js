@@ -13,14 +13,41 @@
   const RT_COST_PCT = 0.30; // 2 * (0.10% fee + 0.05% slippage) matching scan.mjs
   const STALE_SCAN_MS = 35 * 60_000;
 
+  const EXIT_REASON_LABELS = {
+    RUNNER_TRAIL_SL: '10% runner hit tiered Chandelier trailing stop',
+    RUNNER_EMA20_EXIT: '10% runner exited on 15m close against EMA20',
+    TP1_TRAIL_SL: 'Remainder stopped on post-TP1 trailing stop',
+    TRAIL_PROFIT_SL: 'Stopped in profit on trailing stop-loss',
+    BREAKEVEN_STOP: 'Stopped near breakeven after fee protection',
+    INITIAL_SL_HIT: 'Initial stop-loss hit',
+    MAX_HOLD_48H: 'Closed at 48-hour max hold timer'
+  };
+
+  const REGIME_LABELS = {
+    BULL_TREND: 'Bull Trend',
+    BEAR_TREND: 'Bear Trend',
+    CHOP_RANGE: 'Chop / Range',
+    LEGACY: 'Pre-v5 (untagged)'
+  };
+
+  let savedView = 'performance';
+  try {
+    const v = localStorage.getItem('qp_view');
+    if (v === 'performance' || v === 'trades' || v === 'signals') savedView = v;
+  } catch {}
+
   const ui = {
     state: null,
+    view: savedView,       // 'performance' | 'trades' | 'signals'
     market: 'ALL',
     system: 'ALL',
-    statusFilter: 'ALL',
+    statusFilter: 'ALL',   // 'ALL' | 'OPEN' | 'RUNNERS' | 'RESOLVED'
+    breakdown: 'direction',// 'direction' | 'symbol' | 'regime'
     search: '',
-    livePrices: new Map(), // symbol -> { price, ts }
-    feedMode: 'OFF',     // 'WS' | 'POLL' | 'OFF'
+    expandedTrades: new Set(),
+    inspectedSignal: null, // { symbol, code }
+    livePrices: new Map(),
+    feedMode: 'OFF',
     ws: null,
     wsKey: '',
     pollTimer: null,
@@ -30,7 +57,6 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // Safe DOM builder (never uses innerHTML for untrusted data)
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -65,8 +91,7 @@
   function fmtPct(p, showSign = true) {
     const n = Number(p);
     if (!Number.isFinite(n)) return '—';
-    const sign = showSign && n > 0 ? '+' : '';
-    return `${sign}${n.toFixed(2)}%`;
+    return `${showSign && n > 0 ? '+' : ''}${n.toFixed(2)}%`;
   }
 
   function fmtR(r) {
@@ -109,12 +134,7 @@
   function getSystems() {
     return Array.isArray(ui.state?.systems) && ui.state.systems.length
       ? ui.state.systems
-      : SYSTEM_ORDER.map((code) => ({
-          code,
-          label: SYSTEM_META[code].defaultLabel,
-          fullName: code,
-          tfs: ''
-        }));
+      : SYSTEM_ORDER.map((code) => ({ code, label: SYSTEM_META[code].defaultLabel, fullName: code, tfs: '' }));
   }
 
   function systemLabel(code) {
@@ -130,9 +150,7 @@
 
   function getLivePriceMap() {
     const map = new Map();
-    for (const a of (ui.state?.assets ?? [])) {
-      map.set(a.symbol, getAssetPrice(a.symbol, a.price));
-    }
+    for (const a of (ui.state?.assets ?? [])) map.set(a.symbol, getAssetPrice(a.symbol, a.price));
     for (const [sym, info] of ui.livePrices.entries()) {
       if (info?.price > 0) map.set(sym, info.price);
     }
@@ -150,9 +168,7 @@
     const refBest = livePrice != null && livePrice > 0
       ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
       : Number(t.bestPriceSeen);
-    return isLong
-      ? refBest >= Number(t.target1Price) - 1e-9
-      : refBest <= Number(t.target1Price) + 1e-9;
+    return isLong ? refBest >= Number(t.target1Price) - 1e-9 : refBest <= Number(t.target1Price) + 1e-9;
   }
 
   function isTp2HitOnOpen(t, livePrice = null) {
@@ -161,17 +177,35 @@
     const refBest = livePrice != null && livePrice > 0
       ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
       : Number(t.bestPriceSeen);
-    return isLong
-      ? refBest >= Number(t.target2Price) - 1e-9
-      : refBest <= Number(t.target2Price) + 1e-9;
+    return isLong ? refBest >= Number(t.target2Price) - 1e-9 : refBest <= Number(t.target2Price) + 1e-9;
+  }
+
+  function getRunnerTier(t, livePrice = null) {
+    const isLong = t.direction === 'LONG_BIAS';
+    const entry = Number(t.entryPrice);
+    const tp1 = Number(t.target1Price);
+    const tp2 = Number(t.target2Price);
+    const tp1Dist = Math.abs(tp1 - entry);
+    const extraRaw = Math.abs(tp2 - tp1);
+    const extra = extraRaw > 1e-9 ? extraRaw : tp1Dist * 0.6;
+    const best = livePrice != null && livePrice > 0
+      ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
+      : Number(t.bestPriceSeen);
+    const fav = Math.max(0, isLong ? best - entry : entry - best);
+    const ext = extra > 1e-9 ? Math.max(0, (fav - (tp1Dist + extraRaw)) / extra) : 0;
+    const mult = ext >= 2.0 ? 0.35 : ext >= 1.0 ? 0.50 : 0.65;
+    const floor = isLong ? tp1 + 0.5 * extra : tp1 - 0.5 * extra;
+    const trail = isLong ? best - mult * extra : best + mult * extra;
+    const estSl = isLong ? Math.max(Number(t.stopLossPrice), Math.max(floor, trail)) : Math.min(Number(t.stopLossPrice), Math.min(floor, trail));
+    return { ext, mult, tierLabel: `${mult.toFixed(2)}×`, estSl };
   }
 
   function getLiveCrossState(t, livePrice) {
     if (t.status !== 'OPEN' || !Number.isFinite(livePrice) || livePrice <= 0) return 'NONE';
     const isLong = t.direction === 'LONG_BIAS';
-    const tp2Hit = isTp2HitOnOpen(t, livePrice);
-    if (tp2Hit) {
-      const hitSl = isLong ? livePrice <= Number(t.stopLossPrice) : livePrice >= Number(t.stopLossPrice);
+    if (isTp2HitOnOpen(t, livePrice)) {
+      const rInfo = getRunnerTier(t, livePrice);
+      const hitSl = isLong ? livePrice <= rInfo.estSl : livePrice >= rInfo.estSl;
       return hitSl ? 'PENDING_TP2' : 'TP2_RUNNER';
     }
     const hitSl = isLong ? livePrice <= Number(t.stopLossPrice) : livePrice >= Number(t.stopLossPrice);
@@ -188,8 +222,7 @@
       const entry = Number(t.entryPrice);
       const tp1 = Number(t.target1Price);
       const tp2 = Number(t.target2Price);
-      const tp2Hit = isTp2HitOnOpen(t, live);
-      if (tp2Hit) {
+      if (isTp2HitOnOpen(t, live)) {
         return 0.5 * netReturnPct(isLong, entry, tp1)
           + 0.4 * netReturnPct(isLong, entry, tp2)
           + 0.1 * netReturnPct(isLong, entry, live);
@@ -205,11 +238,36 @@
 
   function getTradeR(t, refPrice) {
     const entry = Number(t.entryPrice);
-    const sl = Number(t.stopLossPrice);
-    const risk = Math.abs(entry - sl);
+    const slBase = Number(t.initialStopLossPrice ?? t.stopLossPrice);
+    const risk = Math.abs(entry - slBase);
     if (!Number.isFinite(risk) || risk <= 1e-9 || !Number.isFinite(refPrice) || refPrice <= 0) return null;
     const isLong = t.direction === 'LONG_BIAS';
     return isLong ? (refPrice - entry) / risk : (entry - refPrice) / risk;
+  }
+
+  function getBtcBenchmark(priceMap) {
+    const allTrades = Array.isArray(ui.state?.trades) ? ui.state.trades : [];
+    const saved = ui.state?.btcBenchmark;
+    const earliestBtc = allTrades
+      .filter((t) => t.symbol === 'BTCUSDT' && Number(t.entryPrice) > 0)
+      .sort((a, b) => a.openedAtMs - b.openedAtMs)[0];
+
+    const startPrice = Number(saved?.startPrice || earliestBtc?.entryPrice || 0);
+    const startAtMs = Number(saved?.startAtMs || earliestBtc?.openedAtMs || 0);
+    const curPrice = Number(priceMap.get('BTCUSDT') || 0);
+    if (!(startPrice > 0) || !(curPrice > 0)) return null;
+
+    const history = Array.isArray(saved?.history) && saved.history.length
+      ? [...saved.history]
+      : [{ t: startAtMs, p: startPrice }];
+    const last = history[history.length - 1];
+    const now = Date.now();
+    if (!last || now - last.t > 10_000) history.push({ t: now, p: curPrice });
+    else last.p = curPrice;
+
+    const curve = history.map((pt) => ({ t: pt.t, v: (Number(pt.p) / startPrice) * 100 }));
+    const retPct = ((curPrice - startPrice) / startPrice) * 100;
+    return { startPrice, startAtMs, curPrice, retPct, curve };
   }
 
   function filterByMarket(items) {
@@ -224,11 +282,7 @@
       .sort((a, b) => (a.closedAtMs ?? a.openedAtMs) - (b.closedAtMs ?? b.openedAtMs));
     const open = trades.filter((t) => t.status === 'OPEN');
 
-    let wins = 0;
-    let losses = 0;
-    let grossWin = 0;
-    let grossLoss = 0;
-    let eq = 100;
+    let wins = 0, losses = 0, grossWin = 0, grossLoss = 0, eq = 100;
     const curve = [];
 
     for (const t of closed) {
@@ -244,48 +298,27 @@
       curve.push({ t: t.closedAtMs ?? t.openedAtMs, v: eq });
     }
 
-    let openPnlSum = 0;
-    let openGreen = 0;
-    let openRed = 0;
-    let pendingTp = 0;
-    let pendingSl = 0;
-    let tp1Runners = 0;
-
+    let openPnlSum = 0, openGreen = 0, openRed = 0, pendingTp = 0, pendingSl = 0, tp1Runners = 0, tp2Runners = 0;
     for (const t of open) {
       const liveP = pm.get(t.symbol);
       const pnl = getTradePnl(t, pm);
       openPnlSum += pnl;
       if (pnl >= 0) openGreen++; else openRed++;
       const cross = getLiveCrossState(t, liveP);
-      if (cross === 'TP2_RUNNER' || cross === 'PENDING_TP2') pendingTp++;
+      if (cross === 'TP2_RUNNER') { pendingTp++; tp2Runners++; }
+      else if (cross === 'PENDING_TP2') pendingTp++;
       else if (cross === 'PENDING_SL') pendingSl++;
       else if (cross === 'TP1_RUNNER') tp1Runners++;
     }
 
     const totalClosed = closed.length;
-    const avgPnl = totalClosed > 0
-      ? closed.reduce((s, t) => s + Number(t.realizedPnlPct), 0) / totalClosed
-      : 0;
+    const avgPnl = totalClosed > 0 ? closed.reduce((s, t) => s + Number(t.realizedPnlPct), 0) / totalClosed : 0;
     const wr = totalClosed > 0 ? (wins / totalClosed) * 100 : 0;
     const pf = grossLoss > 1e-6 ? grossWin / grossLoss : grossWin > 0 ? Infinity : 0;
-
     return {
-      total: trades.length,
-      closedCount: totalClosed,
-      openCount: open.length,
-      wins,
-      losses,
-      wr,
-      pf,
-      avgPnl,
-      compoundedPct: eq - 100,
-      openPnlSum,
-      openGreen,
-      openRed,
-      pendingTp,
-      pendingSl,
-      tp1Runners,
-      curve
+      total: trades.length, closedCount: totalClosed, openCount: open.length,
+      wins, losses, wr, pf, avgPnl, compoundedPct: eq - 100,
+      openPnlSum, openGreen, openRed, pendingTp, pendingSl, tp1Runners, tp2Runners, curve
     };
   }
 
@@ -300,7 +333,7 @@
       $('bannerEmpty').classList.add('hidden');
       if (ageMs > STALE_SCAN_MS) {
         staleBanner.classList.remove('hidden');
-        $('staleText').textContent = `Cloud scan is ${fmtDuration(ageMs)} behind — GitHub's free timer occasionally skips runs. Tap Run Scan to close pending TP/SL hits now.`;
+        $('staleText').textContent = `Cloud scan is ${fmtDuration(ageMs)} behind — tap Run Scan to refresh trades & trailing stops now.`;
       } else {
         staleBanner.classList.add('hidden');
       }
@@ -315,6 +348,14 @@
     $('thS2').textContent = inv ? 'S2 Inv' : 'S2';
     $('clearSystemBtn').classList.toggle('hidden', ui.system === 'ALL');
 
+    const sysBar = $('activeSystemFilterBar');
+    if (ui.system !== 'ALL') {
+      sysBar.classList.remove('hidden');
+      $('activeSystemFilterText').textContent = `System: ${systemLabel(ui.system)}`;
+    } else {
+      sysBar.classList.add('hidden');
+    }
+
     const liveBadge = $('liveBadge');
     const liveText = $('liveBadgeText');
     if (ui.feedMode === 'WS') {
@@ -327,6 +368,17 @@
       liveBadge.className = 'pill pill-muted hidden';
     }
 
+    // View tabs
+    document.querySelectorAll('.view-tab').forEach((btn) => {
+      const act = btn.dataset.view === ui.view;
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-selected', String(act));
+    });
+    $('viewPerformance').classList.toggle('hidden', ui.view !== 'performance');
+    $('viewTrades').classList.toggle('hidden', ui.view !== 'trades');
+    $('viewSignals').classList.toggle('hidden', ui.view !== 'signals');
+
+    // Market tabs
     const assets = Array.isArray(s?.assets) ? s.assets : [];
     const cCount = assets.filter((a) => a.assetClass === 'CRYPTO').length;
     const sCount = assets.filter((a) => a.assetClass === 'US_STOCK').length;
@@ -340,53 +392,39 @@
     });
   }
 
-  function renderHero(marketTrades, priceMap) {
+  function renderHero(marketTrades, priceMap, btc) {
     const m = computeMetrics(marketTrades, priceMap);
     const root = $('heroStrip');
     clear(root);
 
-    const pendingTotal = m.pendingTp + m.pendingSl;
-    const openSub = m.openCount
-      ? `${m.openGreen} green • ${m.openRed} red${m.tp1Runners ? ` • ${m.tp1Runners} runner` : ''}`
-      : 'No open positions';
-
-    const closedSub = m.closedCount
-      ? `${m.wins}W / ${m.losses}L (${m.wr.toFixed(0)}% WR)`
-      : 'Awaiting first closed trade';
-
-    const pendingSub = pendingTotal
-      ? `${m.pendingTp} TP2 • ${m.pendingSl} SL crossed live`
-      : m.closedCount
-        ? `PF ${m.pf === Infinity ? '∞' : m.pf.toFixed(2)}`
-        : 'All open within SL–TP2';
-
+    const alpha = btc ? (m.compoundedPct - btc.retPct) : null;
     const cards = [
-      {
-        label: 'Live Open PnL',
-        value: m.openCount ? fmtPct(m.openPnlSum) : '0.00%',
-        sub: openSub,
-        cls: m.openCount ? pnlClass(m.openPnlSum) : 'neu',
-        accent: true
-      },
       {
         label: 'Closed Return',
         value: m.closedCount ? fmtPct(m.compoundedPct) : '0.00%',
-        sub: closedSub,
+        sub: m.closedCount ? `${m.wins}W / ${m.losses}L (${m.wr.toFixed(0)}% WR)` : 'Awaiting first close',
         cls: m.closedCount ? pnlClass(m.compoundedPct) : 'neu',
+        accent: true
+      },
+      {
+        label: 'BTC B&H Benchmark',
+        value: btc ? fmtPct(btc.retPct) : '—',
+        sub: alpha != null ? `Alpha: ${fmtPct(alpha)} vs BTC` : 'No BTC anchor yet',
+        cls: btc ? pnlClass(btc.retPct) : 'neu',
         accent: false
       },
       {
-        label: 'Active Positions',
-        value: `${m.openCount}`,
-        sub: `${m.closedCount} resolved • ${m.total} total`,
-        cls: '',
+        label: 'Live Open PnL',
+        value: m.openCount ? fmtPct(m.openPnlSum) : '0.00%',
+        sub: m.openCount ? `${m.openGreen}G / ${m.openRed}R • ${m.tp2Runners} runner` : 'No open positions',
+        cls: m.openCount ? pnlClass(m.openPnlSum) : 'neu',
         accent: false
       },
       {
-        label: pendingTotal ? 'Crossed Live*' : 'Win Rate',
-        value: pendingTotal ? `${pendingTotal}` : (m.closedCount ? `${m.wr.toFixed(1)}%` : '—'),
-        sub: pendingSub,
-        cls: pendingTotal ? 'pos' : (m.closedCount ? (m.wr >= 50 ? 'pos' : 'neg') : 'neu'),
+        label: 'Profit Factor',
+        value: m.closedCount ? (m.pf === Infinity ? '∞' : m.pf.toFixed(2)) : '—',
+        sub: `${m.openCount} open • ${m.closedCount} resolved`,
+        cls: m.pf >= 1.2 ? 'pos' : (m.closedCount && m.pf < 1 ? 'neg' : 'neu'),
         accent: false
       }
     ];
@@ -405,23 +443,18 @@
     clear(root);
 
     const rows = getSystems().map((sys) => {
-      const sysTrades = marketTrades.filter((t) => t.systemCode === sys.code);
-      return { sys, metrics: computeMetrics(sysTrades, priceMap) };
+      return { sys, metrics: computeMetrics(marketTrades.filter((t) => t.systemCode === sys.code), priceMap) };
     }).sort((a, b) => {
-      const aClosed = a.metrics.closedCount > 0;
-      const bClosed = b.metrics.closedCount > 0;
-      if (aClosed && !bClosed) return -1;
-      if (bClosed && !aClosed) return 1;
-      if (aClosed && bClosed) return b.metrics.compoundedPct - a.metrics.compoundedPct;
+      const ac = a.metrics.closedCount > 0, bc = b.metrics.closedCount > 0;
+      if (ac && !bc) return -1;
+      if (bc && !ac) return 1;
+      if (ac && bc) return b.metrics.compoundedPct - a.metrics.compoundedPct;
       if (b.metrics.openCount === 0 && a.metrics.openCount > 0) return -1;
       if (a.metrics.openCount === 0 && b.metrics.openCount > 0) return 1;
       return b.metrics.openPnlSum - a.metrics.openPnlSum;
     });
 
-    const maxAbs = Math.max(
-      1,
-      ...rows.map((r) => Math.abs(r.metrics.closedCount > 0 ? r.metrics.compoundedPct : r.metrics.openPnlSum))
-    );
+    const maxAbs = Math.max(1, ...rows.map((r) => Math.abs(r.metrics.closedCount > 0 ? r.metrics.compoundedPct : r.metrics.openPnlSum)));
 
     rows.forEach(({ sys, metrics }, idx) => {
       const meta = SYSTEM_META[sys.code] ?? { color: '#F5C542' };
@@ -433,15 +466,15 @@
       const barPct = primaryActive ? Math.min(100, Math.max(4, (Math.abs(primaryVal) / maxAbs) * 100)) : 0;
       const pfText = metrics.pf === Infinity ? '∞' : metrics.closedCount ? metrics.pf.toFixed(2) : '—';
 
-      const pendingRow = (metrics.pendingTp > 0 || metrics.pendingSl > 0 || metrics.tp1Runners > 0)
+      const pendingRow = (metrics.tp2Runners > 0 || metrics.tp1Runners > 0 || metrics.pendingSl > 0)
         ? el('div', { className: 'lb-pending-row' }, [
-            metrics.pendingTp > 0 && el('span', { className: 'pill pill-emerald mono', text: `${metrics.pendingTp} TP2*` }),
-            metrics.tp1Runners > 0 && el('span', { className: 'pill pill-amber mono', text: `${metrics.tp1Runners} RUN` }),
+            metrics.tp2Runners > 0 && el('span', { className: 'pill pill-emerald mono', text: `${metrics.tp2Runners} RUN 10%` }),
+            metrics.tp1Runners > 0 && el('span', { className: 'pill pill-amber mono', text: `${metrics.tp1Runners} TP1` }),
             metrics.pendingSl > 0 && el('span', { className: 'pill pill-rose mono', text: `${metrics.pendingSl} SL*` })
           ])
         : null;
 
-      const card = el('button', {
+      root.appendChild(el('button', {
         type: 'button',
         className: `lb-card${isActive ? ' active' : ''}`,
         style: { '--accent': meta.color },
@@ -468,13 +501,7 @@
           el('span', { className: 'lb-return-tag', text: primaryTag })
         ]),
         el('div', { className: 'lb-bar-track' }, [
-          barPct > 0 && el('div', {
-            className: 'lb-bar-fill',
-            style: {
-              width: `${barPct.toFixed(1)}%`,
-              background: primaryVal >= 0 ? meta.color : '#F43F5E'
-            }
-          })
+          barPct > 0 && el('div', { className: 'lb-bar-fill', style: { width: `${barPct.toFixed(1)}%`, background: primaryVal >= 0 ? meta.color : '#F43F5E' } })
         ]),
         pendingRow,
         el('div', { className: 'lb-meta' }, [
@@ -487,19 +514,15 @@
             el('span', { className: 'lb-meta-val mono', text: pfText })
           ]),
           el('div', {}, [
-            el('span', { className: 'lb-meta-label', text: hasClosed ? 'Open PnL' : 'Closed' }),
-            el('span', {
-              className: `lb-meta-val mono ${hasClosed ? (metrics.openCount ? pnlClass(metrics.openPnlSum) : 'neu') : 'neu'}`,
-              text: hasClosed ? (metrics.openCount ? fmtPct(metrics.openPnlSum) : '—') : `${metrics.closedCount} trades`
-            })
+            el('span', { className: 'lb-meta-label', text: 'Open PnL' }),
+            el('span', { className: `lb-meta-val mono ${metrics.openCount ? pnlClass(metrics.openPnlSum) : 'neu'}`, text: metrics.openCount ? fmtPct(metrics.openPnlSum) : '—' })
           ])
         ])
-      ]);
-      root.appendChild(card);
+      ]));
     });
   }
 
-  function renderEquityChart(marketTrades, priceMap) {
+  function renderEquityChart(marketTrades, priceMap, btc) {
     const canvas = $('equityCanvas');
     const previewWrap = $('openPreviewWrap');
     const legend = $('equityLegend');
@@ -513,31 +536,29 @@
 
     const hasPoints = series.some((s) => s.curve.length > 0);
     $('equitySubLabel').textContent = hasPoints
-      ? 'Indexed from 100.0 (closed trades, net of fees & slippage)'
+      ? 'Indexed from 100.0 (closed trades vs BTC buy-and-hold)'
       : 'Live Open PnL by system (switches to equity curve after first close)';
 
     series.forEach((s) => {
       const dimmed = ui.system !== 'ALL' && ui.system !== s.sys.code;
-      const val = hasPoints ? s.ret : s.openPnl;
-      legend.appendChild(el('span', {
-        className: 'legend-item',
-        style: { opacity: dimmed ? 0.35 : 1 }
-      }, [
+      legend.appendChild(el('span', { className: 'legend-item', style: { opacity: dimmed ? 0.35 : 1 } }, [
         el('span', { className: 'legend-swatch', style: { background: s.color } }),
-        el('span', { text: `${s.sys.label} (${fmtPct(val)})` })
+        el('span', { text: `${s.sys.label} (${fmtPct(hasPoints ? s.ret : s.openPnl)})` })
       ]));
     });
+    if (btc) {
+      legend.appendChild(el('span', { className: 'legend-item' }, [
+        el('span', { className: 'legend-swatch dashed' }),
+        el('span', { text: `BTC B&H (${fmtPct(btc.retPct)})` })
+      ]));
+    }
 
     if (!hasPoints) {
-      // Show sleek horizontal Open PnL bar preview instead of an empty black box
       canvas.style.opacity = '0';
       previewWrap.classList.remove('hidden');
       clear(previewWrap);
-      previewWrap.appendChild(el('div', {
-        className: 'op-caption',
-        text: '0 closed trades logged yet — showing live open PnL vs 0.00%'
-      }));
-      const maxAbs = Math.max(2, ...series.map((s) => Math.abs(s.openPnl)));
+      previewWrap.appendChild(el('div', { className: 'op-caption', text: '0 closed trades yet — live open PnL vs 0.00%' }));
+      const maxAbs = Math.max(2, ...series.map((s) => Math.abs(s.openPnl)), btc ? Math.abs(btc.retPct) : 0);
       for (const s of series) {
         const halfPct = Math.min(50, (Math.abs(s.openPnl) / maxAbs) * 50);
         const leftPct = s.openPnl >= 0 ? 50 : 50 - halfPct;
@@ -549,15 +570,9 @@
           ]),
           el('div', { className: 'op-track' }, [
             el('div', { className: 'op-zero' }),
-            el('div', {
-              className: 'op-bar',
-              style: { left: `${leftPct.toFixed(1)}%`, width: `${halfPct.toFixed(1)}%`, background: barColor }
-            })
+            el('div', { className: 'op-bar', style: { left: `${leftPct.toFixed(1)}%`, width: `${halfPct.toFixed(1)}%`, background: barColor } })
           ]),
-          el('div', {
-            className: `op-val mono ${s.openCount ? pnlClass(s.openPnl) : 'neu'}`,
-            text: s.openCount ? fmtPct(s.openPnl) : '—'
-          })
+          el('div', { className: `op-val mono ${s.openCount ? pnlClass(s.openPnl) : 'neu'}`, text: s.openCount ? fmtPct(s.openPnl) : '—' })
         ]));
       }
       return;
@@ -567,8 +582,9 @@
     previewWrap.classList.add('hidden');
 
     const rect = canvas.getBoundingClientRect();
-    const width = Math.max(220, rect.width);
-    const height = Math.max(180, rect.height);
+    if (rect.width < 20 || rect.height < 20) return;
+    const width = rect.width;
+    const height = rect.height;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -577,21 +593,19 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const padL = 48;
-    const padR = 14;
-    const padT = 16;
-    const padB = 24;
+    const padL = 48, padR = 14, padT = 16, padB = 24;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
 
     const allVals = [100];
     const allTs = [];
     for (const s of series) {
-      for (const p of s.curve) {
-        allVals.push(p.v);
-        allTs.push(p.t);
-      }
+      for (const p of s.curve) { allVals.push(p.v); allTs.push(p.t); }
     }
+    if (btc?.curve?.length) {
+      for (const p of btc.curve) { allVals.push(p.v); allTs.push(p.t); }
+    }
+
     const minV = Math.min(...allVals);
     const maxV = Math.max(...allVals);
     const spanV = Math.max(2, maxV - minV);
@@ -624,12 +638,25 @@
     const yBase = yOf(100);
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(245, 197, 66, 0.38)';
+    ctx.strokeStyle = 'rgba(245, 197, 66, 0.35)';
     ctx.beginPath();
     ctx.moveTo(padL, yBase);
     ctx.lineTo(width - padR, yBase);
     ctx.stroke();
     ctx.restore();
+
+    // BTC Buy-and-Hold dashed benchmark curve
+    if (btc?.curve?.length) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(padL, yBase);
+      for (const p of btc.curve) ctx.lineTo(spanT === 1 ? padL + plotW : xOf(p.t), yOf(p.v));
+      ctx.stroke();
+      ctx.restore();
+    }
 
     for (const s of series) {
       if (!s.curve.length) continue;
@@ -640,20 +667,15 @@
       ctx.lineWidth = ui.system === s.sys.code ? 2.8 : 2;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-
       ctx.beginPath();
       ctx.moveTo(padL, yBase);
-      for (const p of s.curve) {
-        ctx.lineTo(spanT === 1 ? padL + plotW : xOf(p.t), yOf(p.v));
-      }
+      for (const p of s.curve) ctx.lineTo(spanT === 1 ? padL + plotW : xOf(p.t), yOf(p.v));
       ctx.stroke();
 
       const last = s.curve[s.curve.length - 1];
-      const lx = spanT === 1 ? padL + plotW : xOf(last.t);
-      const ly = yOf(last.v);
       ctx.fillStyle = s.color;
       ctx.beginPath();
-      ctx.arc(lx, ly, focused ? 3.5 : 2.2, 0, Math.PI * 2);
+      ctx.arc(spanT === 1 ? padL + plotW : xOf(last.t), yOf(last.v), focused ? 3.5 : 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -666,27 +688,22 @@
     ctx.fillText(new Date(maxT).toISOString().slice(5, 10), width - padR, height - 16);
   }
 
-  function renderAudit(scopedTrades, priceMap) {
+  function renderAudit(scopedTrades, priceMap, btc) {
     const m = computeMetrics(scopedTrades, priceMap);
     const mLabel = ui.market === 'ALL' ? 'All Markets' : ui.market === 'CRYPTO' ? 'Crypto' : 'US Stocks';
     const sLabel = ui.system === 'ALL' ? 'All Systems' : systemLabel(ui.system);
     $('auditScopeLabel').textContent = `${sLabel} • ${mLabel}`;
 
     const pfVal = m.pf === Infinity ? '∞' : m.closedCount ? m.pf.toFixed(2) : '—';
-    const pendingTotal = m.pendingTp + m.pendingSl;
+    const alpha = btc ? (m.compoundedPct - btc.retPct) : null;
 
     const cards = [
       { label: 'Tracked Trades', value: `${m.total}`, sub: `${m.openCount} open • ${m.closedCount} resolved`, cls: '' },
-      {
-        label: 'Win / Loss',
-        value: m.closedCount ? `${m.wins}W / ${m.losses}L` : (pendingTotal ? `${m.pendingTp}W* / ${m.pendingSl}L*` : '—'),
-        sub: m.closedCount ? `${m.wr.toFixed(1)}% win rate` : (pendingTotal ? 'Crossed live • awaiting scan' : 'No resolved trades yet'),
-        cls: ''
-      },
+      { label: 'Win / Loss', value: m.closedCount ? `${m.wins}W / ${m.losses}L` : '—', sub: m.closedCount ? `${m.wr.toFixed(1)}% win rate` : 'No resolved trades yet', cls: '' },
       { label: 'Compounded Return', value: m.closedCount ? fmtPct(m.compoundedPct) : '0.00%', sub: 'Net of 0.30% RT cost', cls: m.closedCount ? pnlClass(m.compoundedPct) : 'neu' },
-      { label: 'Open PnL Sum', value: m.openCount ? fmtPct(m.openPnlSum) : '—', sub: `${m.openGreen} green • ${m.openRed} red`, cls: m.openCount ? pnlClass(m.openPnlSum) : 'neu' },
-      { label: 'Avg Trade PnL', value: m.closedCount ? fmtPct(m.avgPnl) : '—', sub: 'Per closed trade', cls: m.closedCount ? pnlClass(m.avgPnl) : 'neu' },
-      { label: 'Profit Factor', value: pfVal, sub: 'Gross wins ÷ gross losses', cls: m.pf >= 1.2 ? 'pos' : m.closedCount && m.pf < 1 ? 'neg' : 'neu' }
+      { label: 'Alpha vs BTC B&H', value: alpha != null ? fmtPct(alpha) : '—', sub: btc ? `BTC B&H: ${fmtPct(btc.retPct)}` : 'Benchmark unavailable', cls: alpha != null ? pnlClass(alpha) : 'neu' },
+      { label: 'Avg Trade PnL', value: m.closedCount ? fmtPct(m.avgPnl) : '—', sub: `Open PnL: ${m.openCount ? fmtPct(m.openPnlSum) : '—'}`, cls: m.closedCount ? pnlClass(m.avgPnl) : 'neu' },
+      { label: 'Profit Factor', value: pfVal, sub: 'Gross wins ÷ gross losses', cls: m.pf >= 1.2 ? 'pos' : (m.closedCount && m.pf < 1 ? 'neg' : 'neu') }
     ];
 
     const root = $('statsGrid');
@@ -696,6 +713,72 @@
         el('div', { className: 'stat-label', text: c.label }),
         el('div', { className: `stat-value mono ${c.cls}`, text: c.value }),
         el('div', { className: 'stat-sub', text: c.sub })
+      ]));
+    }
+  }
+
+  function renderBreakdowns(scopedTrades, priceMap, btc) {
+    const head = $('breakdownHead');
+    const body = $('breakdownBody');
+    clear(head);
+    clear(body);
+
+    const colTitle = ui.breakdown === 'direction' ? 'Direction' : ui.breakdown === 'symbol' ? 'Symbol' : 'Market Regime';
+    $('breakdownSub').textContent = btc
+      ? `Benchmark BTC Buy-and-Hold: ${fmtPct(btc.retPct)} (from ${fmtPrice(btc.startPrice)})`
+      : 'Long/Short, Symbol, and Market Regime stats';
+
+    head.appendChild(el('tr', {}, [
+      el('th', { className: 'sticky-col', text: colTitle }),
+      el('th', { className: 'num', text: 'Trades' }),
+      el('th', { className: 'num', text: 'W / L' }),
+      el('th', { className: 'num', text: 'WR%' }),
+      el('th', { className: 'num', text: 'Closed %' }),
+      el('th', { className: 'num', text: 'Open %' }),
+      el('th', { className: 'num', text: 'PF' }),
+      el('th', { className: 'num', text: 'vs BTC' })
+    ]));
+
+    const groups = new Map();
+    const keyOf = (t) => {
+      if (ui.breakdown === 'direction') return t.direction === 'LONG_BIAS' ? 'LONG' : 'SHORT';
+      if (ui.breakdown === 'symbol') return t.symbol;
+      return t.entryRegime || 'LEGACY';
+    };
+
+    for (const t of scopedTrades) {
+      const k = keyOf(t);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(t);
+    }
+
+    const rows = [...groups.entries()].map(([key, list]) => {
+      const m = computeMetrics(list, priceMap);
+      return { key, label: ui.breakdown === 'regime' ? (REGIME_LABELS[key] || key) : key, m };
+    }).sort((a, b) => (b.m.compoundedPct + b.m.openPnlSum) - (a.m.compoundedPct + a.m.openPnlSum));
+
+    if (!rows.length) {
+      body.appendChild(el('tr', {}, el('td', { colspan: '8', className: 'neu', style: { textAlign: 'center', padding: '18px' }, text: 'No trades in this filter yet.' })));
+      return;
+    }
+
+    for (const r of rows) {
+      const { m } = r;
+      const pf = m.closedCount ? (m.pf === Infinity ? '∞' : m.pf.toFixed(2)) : '—';
+      const vsBtc = btc && m.closedCount ? (m.compoundedPct - btc.retPct) : null;
+      body.appendChild(el('tr', {}, [
+        el('td', { className: 'sticky-col' }, [
+          r.key === 'LONG' ? el('span', { className: 'pill pill-emerald', text: 'LONG' })
+            : r.key === 'SHORT' ? el('span', { className: 'pill pill-rose', text: 'SHORT' })
+              : el('span', { className: 'asset-sym', text: r.label })
+        ]),
+        el('td', { className: 'num mono', text: `${m.total} (${m.openCount}o)` }),
+        el('td', { className: 'num mono', text: m.closedCount ? `${m.wins}/${m.losses}` : '—' }),
+        el('td', { className: 'num mono', text: m.closedCount ? `${m.wr.toFixed(0)}%` : '—' }),
+        el('td', { className: `num mono ${m.closedCount ? pnlClass(m.compoundedPct) : 'neu'}`, text: m.closedCount ? fmtPct(m.compoundedPct) : '—' }),
+        el('td', { className: `num mono ${m.openCount ? pnlClass(m.openPnlSum) : 'neu'}`, text: m.openCount ? fmtPct(m.openPnlSum) : '—' }),
+        el('td', { className: 'num mono', text: pf }),
+        el('td', { className: `num mono ${vsBtc != null ? pnlClass(vsBtc) : 'neu'}`, text: vsBtc != null ? fmtPct(vsBtc) : '—' })
       ]));
     }
   }
@@ -729,19 +812,15 @@
     const tp2 = Number(t.target2Price);
     const price = Number(refPrice);
 
-    // Directed progress coordinates from SL (0) -> TP2 (totalSpan)
     const dir = isLong ? 1 : -1;
     const totalSpan = (tp2 - sl) * dir;
-    if (!Number.isFinite(totalSpan) || totalSpan <= 1e-9 || !Number.isFinite(price)) {
-      return null;
-    }
+    if (!Number.isFinite(totalSpan) || totalSpan <= 1e-9 || !Number.isFinite(price)) return null;
 
     const posOf = (p) => Math.max(0, Math.min(100, (((p - sl) * dir) / totalSpan) * 100));
     const entryPct = posOf(entry);
     const tp1Pct = posOf(tp1);
     const rawCurPct = (((price - sl) * dir) / totalSpan) * 100;
     const curPct = Math.max(0, Math.min(100, rawCurPct));
-
     const fillLeft = Math.min(entryPct, curPct);
     const fillWidth = Math.abs(curPct - entryPct);
 
@@ -750,28 +829,22 @@
     const toTp1 = tp1Span > 1e-9 ? (((price - entry) * dir) / tp1Span) * 100 : 0;
     const toTp2 = tp2Span > 1e-9 ? (((price - entry) * dir) / tp2Span) * 100 : 0;
 
-    let stageText = 'Near Entry';
-    let fillClass = 'fill-gain';
-    let markerClass = 'm-gain';
-
-    if (rawCurPct >= 100) {
-      stageText = rawCurPct > 103 ? `10% Runner (${toTp2.toFixed(0)}%)` : 'TP2 Hit • 10% Runner';
-      fillClass = 'fill-runner';
-      markerClass = 'm-tp2';
+    let stageText = 'Near Entry', fillClass = 'fill-gain', markerClass = 'm-gain';
+    if (isTp2HitOnOpen(t, price) || rawCurPct >= 100) {
+      const rInfo = getRunnerTier(t, price);
+      stageText = `10% Run (${toTp2.toFixed(0)}%) • Trail ${rInfo.tierLabel}`;
+      fillClass = 'fill-runner'; markerClass = 'm-tp2';
     } else if (curPct >= tp1Pct) {
       stageText = `Runner → TP2 (${toTp2.toFixed(0)}%)`;
-      fillClass = 'fill-runner';
-      markerClass = 'm-tp1';
+      fillClass = 'fill-runner'; markerClass = 'm-tp1';
     } else if (curPct >= entryPct) {
       stageText = `Heading TP1 (${Math.max(0, toTp1).toFixed(0)}%)`;
-      fillClass = 'fill-gain';
-      markerClass = 'm-gain';
+      fillClass = 'fill-gain'; markerClass = 'm-gain';
     } else {
-      const slSpan = (sl - entry) * dir; // negative
+      const slSpan = (sl - entry) * dir;
       const ddPct = slSpan < -1e-9 ? (((price - entry) * dir) / slSpan) * 100 : 0;
       stageText = rawCurPct <= 0 ? 'At / Past Stop Loss' : `Drawdown (${Math.min(100, Math.max(0, ddPct)).toFixed(0)}% to SL)`;
-      fillClass = 'fill-loss';
-      markerClass = 'm-loss';
+      fillClass = 'fill-loss'; markerClass = 'm-loss';
     }
 
     return el('div', { className: 'tp-strip' }, [
@@ -783,9 +856,9 @@
         el('div', { className: 'tp-seg-sl', style: { width: `${entryPct.toFixed(1)}%` } }),
         el('div', { className: 'tp-seg-tp', style: { left: `${entryPct.toFixed(1)}%`, width: `${(100 - entryPct).toFixed(1)}%` } }),
         el('div', { className: `tp-fill ${fillClass}`, style: { left: `${fillLeft.toFixed(1)}%`, width: `${Math.max(fillWidth, 0.8).toFixed(1)}%` } }),
-        el('div', { className: 'tp-tick tp-tick-entry', style: { left: `${entryPct.toFixed(1)}%` }, title: `Entry ${fmtPrice(entry)}` }),
-        el('div', { className: 'tp-tick tp-tick-tp1', style: { left: `${tp1Pct.toFixed(1)}%` }, title: `TP1 ${fmtPrice(tp1)}` }),
-        el('div', { className: `tp-marker ${markerClass}`, style: { left: `${curPct.toFixed(1)}%` }, title: `Current ${fmtPrice(price)}` })
+        el('div', { className: 'tp-tick tp-tick-entry', style: { left: `${entryPct.toFixed(1)}%` } }),
+        el('div', { className: 'tp-tick tp-tick-tp1', style: { left: `${tp1Pct.toFixed(1)}%` } }),
+        el('div', { className: `tp-marker ${markerClass}`, style: { left: `${curPct.toFixed(1)}%` } })
       ]),
       el('div', { className: 'tp-labels mono' }, [
         el('span', { text: `SL ${fmtPrice(sl)}` }),
@@ -795,41 +868,171 @@
     ]);
   }
 
+  function drawMiniTradeChart(canvas, t, refPrice) {
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(180, rect.width || 280);
+    const height = Math.max(88, rect.height || 110);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const pts = Array.isArray(t.sparkline) && t.sparkline.length >= 2
+      ? t.sparkline.map(Number).filter((v) => Number.isFinite(v) && v > 0)
+      : [Number(t.entryPrice), Number(t.worstPriceSeen), Number(t.bestPriceSeen), Number(refPrice)].filter((v) => Number.isFinite(v) && v > 0);
+
+    const initSl = Number(t.initialStopLossPrice ?? t.stopLossPrice);
+    const refs = [
+      { label: 'TP2', val: Number(t.target2Price), color: 'rgba(16,185,129,0.7)' },
+      { label: 'TP1', val: Number(t.target1Price), color: 'rgba(245,158,11,0.7)' },
+      { label: 'EN', val: Number(t.entryPrice), color: 'rgba(244,245,247,0.5)' },
+      { label: 'SL', val: initSl, color: 'rgba(244,63,94,0.75)' }
+    ].filter((r) => Number.isFinite(r.val) && r.val > 0);
+
+    const allVals = [...pts, ...refs.map((r) => r.val)];
+    const minV = Math.min(...allVals);
+    const maxV = Math.max(...allVals);
+    const span = Math.max(maxV * 0.002, maxV - minV);
+    const lo = minV - span * 0.12;
+    const hi = maxV + span * 0.12;
+
+    const padL = 8, padR = 46, padT = 10, padB = 10;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+    const yOf = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
+
+    ctx.font = '9px ui-monospace, SFMono-Regular, monospace';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+
+    for (const r of refs) {
+      const y = yOf(r.val);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(width - padR, y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = r.color;
+      ctx.fillText(r.label, width - padR + 5, y);
+    }
+
+    if (pts.length >= 2) {
+      const last = pts[pts.length - 1];
+      const isLong = t.direction === 'LONG_BIAS';
+      const inProfit = isLong ? last >= Number(t.entryPrice) : last <= Number(t.entryPrice);
+      ctx.strokeStyle = inProfit ? '#10B981' : '#F43F5E';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const x = padL + (idx / (pts.length - 1)) * plotW;
+        const y = yOf(p);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const lx = padL + plotW;
+      const ly = yOf(last);
+      ctx.fillStyle = inProfit ? '#10B981' : '#F43F5E';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function buildTradeDrawer(t, refPrice) {
+    const isOpen = t.status === 'OPEN';
+    const hasInitSl = Number.isFinite(Number(t.initialStopLossPrice)) && Number(t.initialStopLossPrice) > 0;
+    const initSlText = hasInitSl ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5 (trailed)';
+    const curSlLabel = isOpen ? 'Current / Trail SL' : 'Final Exit / SL';
+    const curSlVal = fmtPrice(t.stopLossPrice);
+    const runnerInfo = isOpen && isTp2HitOnOpen(t, Number(refPrice)) ? getRunnerTier(t, Number(refPrice)) : null;
+
+    const canvas = el('canvas', { className: 'mini-chart-canvas', 'aria-label': `${t.symbol} trade price chart` });
+    const wrap = el('div', { className: 'mini-chart-wrap' }, canvas);
+    requestAnimationFrame(() => drawMiniTradeChart(canvas, t, Number(refPrice)));
+
+    const factors = Array.isArray(t.triggerFactors) && t.triggerFactors.length
+      ? el('div', { className: 'factor-row' }, t.triggerFactors.map((f) =>
+          el('span', { className: `pill ${f.pass ? 'pill-emerald' : 'pill-muted'}`, text: `${f.name} ${f.pass ? '✓' : '✕'}` })
+        ))
+      : null;
+
+    const exitDesc = t.exitReason
+      ? (EXIT_REASON_LABELS[t.exitReason] ?? t.exitReason)
+      : (isOpen ? (runnerInfo
+          ? `Active 10% Runner Exit: Tiered Chandelier ${runnerInfo.tierLabel} trailing SL @ ${fmtPrice(runnerInfo.estSl)} (tightens 0.65× → 0.50× → 0.35×) + 15m close against EMA20 exit.`
+          : 'Active 50% TP1 / 40% TP2 / 10% Runner trailing strategy (48h max hold).')
+        : 'Legacy exit recorded before v5 reason tags.');
+
+    return el('div', { className: 'trade-drawer' }, [
+      wrap,
+      el('div', { className: 'detail-grid mono' }, [
+        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Initial SL' }), el('span', { text: initSlText })]),
+        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: curSlLabel }), el('span', { text: curSlVal })]),
+        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Regime' }), el('span', { text: REGIME_LABELS[t.entryRegime || 'LEGACY'] })]),
+        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Entry Score / R:R' }), el('span', { text: t.entryScorePct != null ? `${Math.round(t.entryScorePct)}% / ${t.entryRr ?? '—'}` : 'Pre-v5' })])
+      ]),
+      el('div', { className: 'detail-note' }, [
+        el('strong', { text: 'Why it triggered: ' }),
+        el('span', { text: t.triggerReason || 'Signal met all system rules & R:R ≥ 1.5 (opened prior to v5 detailed logging).' })
+      ]),
+      factors,
+      el('div', { className: 'detail-note' }, [
+        el('strong', { text: isOpen ? 'Exit / Runner Strategy: ' : 'How it closed: ' }),
+        el('span', { text: exitDesc })
+      ])
+    ]);
+  }
+
   function renderTrades(scopedTrades, priceMap) {
     const filtered = scopedTrades
-      .filter((t) => ui.statusFilter === 'ALL' || (ui.statusFilter === 'OPEN' ? t.status === 'OPEN' : t.status !== 'OPEN'))
+      .filter((t) => {
+        if (ui.statusFilter === 'ALL') return true;
+        if (ui.statusFilter === 'OPEN') return t.status === 'OPEN';
+        if (ui.statusFilter === 'RUNNERS') return t.status === 'OPEN' && isTp2HitOnOpen(t, priceMap.get(t.symbol));
+        return t.status !== 'OPEN';
+      })
       .sort((a, b) => {
         if (a.status === 'OPEN' && b.status !== 'OPEN') return -1;
         if (b.status === 'OPEN' && a.status !== 'OPEN') return 1;
         return (b.closedAtMs ?? b.openedAtMs) - (a.closedAtMs ?? a.openedAtMs);
       });
 
-    $('tradesCountLabel').textContent = `${filtered.length} trade${filtered.length === 1 ? '' : 's'} shown`;
+    $('tradesCountLabel').textContent = `${filtered.length} trade${filtered.length === 1 ? '' : 's'} shown • Tap Details for chart & SL history`;
     const root = $('tradesList');
     clear(root);
 
     if (!filtered.length) {
-      root.appendChild(el('div', { className: 'empty-state', text: 'No matching paper trades yet. New signals are logged automatically when cloud scans run.' }));
+      root.appendChild(el('div', { className: 'empty-state', text: 'No matching paper trades in this filter yet.' }));
       return;
     }
 
     const now = Date.now();
     for (const t of filtered) {
+      const isOpen = t.status === 'OPEN';
       const isLong = t.direction === 'LONG_BIAS';
       const liveRef = priceMap.get(t.symbol);
-      const refPrice = t.status === 'OPEN' ? liveRef : t.exitPrice;
+      const refPrice = isOpen ? liveRef : t.exitPrice;
       const pnl = getTradePnl(t, priceMap);
       const rMult = getTradeR(t, Number(refPrice));
       const sysMeta = SYSTEM_META[t.systemCode] ?? { pill: 'pill-muted' };
-      const liveTick = t.status === 'OPEN' && ui.livePrices.has(t.symbol);
+      const liveTick = isOpen && ui.livePrices.has(t.symbol);
       const cross = getLiveCrossState(t, liveRef);
+      const expanded = ui.expandedTrades.has(t.id);
 
       let cardBorder = '';
-      if (cross === 'TP2_RUNNER' || cross === 'PENDING_TP2' || (t.status !== 'OPEN' && pnl > 0.1)) cardBorder = ' border-win';
-      else if (cross === 'PENDING_SL' || (t.status !== 'OPEN' && pnl < -0.1)) cardBorder = ' border-loss';
+      if (cross === 'TP2_RUNNER' || cross === 'PENDING_TP2' || (!isOpen && pnl > 0.1)) cardBorder = ' border-win';
+      else if (cross === 'PENDING_SL' || (!isOpen && pnl < -0.1)) cardBorder = ' border-loss';
       else if (cross === 'TP1_RUNNER') cardBorder = ' border-tp1';
 
-      const durationText = t.status === 'OPEN'
+      const durationText = isOpen
         ? `Open ${fmtDuration(now - t.openedAtMs)}`
         : `Held ${fmtDuration((t.closedAtMs ?? now) - t.openedAtMs)}`;
 
@@ -843,18 +1046,34 @@
               el('span', { className: `pill ${sysMeta.pill}`, text: systemLabel(t.systemCode) }),
               statusBadge(t, liveRef)
             ]),
-            el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${t.status === 'OPEN' ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
+            el('div', { className: 'subtitle mono', text: `Entry ${fmtPrice(t.entryPrice)} → ${isOpen ? `${liveTick ? 'Live*' : 'Scan'} ${fmtPrice(refPrice)}` : `Exit ${fmtPrice(refPrice)}`}` })
           ]),
           el('div', { className: 'trade-pnl-col' }, [
             el('div', { className: `trade-pnl mono ${pnlClass(pnl)}`, text: fmtPct(pnl) }),
             rMult != null && el('div', { className: `trade-r mono ${pnlClass(rMult)}`, text: fmtR(rMult) })
           ])
         ]),
-        buildTpProgressStrip(t, refPrice),
+        // Requirement #2: Hide live progress bar on closed trades!
+        isOpen
+          ? buildTpProgressStrip(t, refPrice)
+          : el('div', { className: 'closed-meta-row mono' }, [
+              el('div', {}, [el('span', { className: 'kv-label', text: 'Init SL' }), el('span', { text: t.initialStopLossPrice ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5' })]),
+              el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
+              el('div', {}, [el('span', { className: 'kv-label', text: 'Exit' }), el('span', { text: fmtPrice(t.exitPrice) })])
+            ]),
         el('div', { className: 'trade-foot mono' }, [
-          el('span', { text: `Peak ${fmtPrice(t.bestPriceSeen)} • Worst ${fmtPrice(t.worstPriceSeen)}` }),
-          el('span', { text: `${durationText} • ${t.status === 'OPEN' ? fmtUtc(t.openedAtMs) : fmtUtc(t.closedAtMs)}` })
-        ])
+          el('span', { text: `Peak ${fmtPrice(t.bestPriceSeen)} • ${durationText}` }),
+          el('button', {
+            type: 'button',
+            className: 'btn-detail',
+            text: expanded ? 'Hide Details ▴' : 'Details ▾',
+            onClick: () => {
+              if (expanded) ui.expandedTrades.delete(t.id); else ui.expandedTrades.add(t.id);
+              renderTrades(scopedTrades, priceMap);
+            }
+          })
+        ]),
+        expanded && buildTradeDrawer(t, refPrice)
       ]));
     }
   }
@@ -866,29 +1085,76 @@
     return el('span', { className: 'pill pill-muted', text: 'FLAT' });
   }
 
-  function sysSignalCell(entry) {
+  function regimePill(r) {
+    if (r === 'BULL_TREND') return el('span', { className: 'pill pill-emerald', text: 'BULL' });
+    if (r === 'BEAR_TREND') return el('span', { className: 'pill pill-rose', text: 'BEAR' });
+    return el('span', { className: 'pill pill-muted', text: 'CHOP' });
+  }
+
+  function renderSignalsSummary(assets) {
+    const root = $('signalsSummaryStrip');
+    clear(root);
+    let longs = 0, shorts = 0, waits = 0, bullReg = 0, bearReg = 0, chopReg = 0;
+    for (const a of assets) {
+      if (a.regime === 'BULL_TREND') bullReg++;
+      else if (a.regime === 'BEAR_TREND') bearReg++;
+      else chopReg++;
+      for (const s of (a.systems ?? [])) {
+        if (s.bias === 'LONG_BIAS') longs++;
+        else if (s.bias === 'SHORT_BIAS') shorts++;
+        else waits++;
+      }
+    }
+    const cards = [
+      { label: 'Active Longs', value: `${longs}`, sub: 'Triggered across S1–S4', cls: longs ? 'pos' : 'neu' },
+      { label: 'Active Shorts', value: `${shorts}`, sub: 'Triggered across S1–S4', cls: shorts ? 'neg' : 'neu' },
+      { label: 'Neutral / Wait', value: `${waits}`, sub: 'Blocked by gate rules', cls: 'neu' },
+      { label: 'Market Regime', value: `${bullReg}B / ${bearReg}S`, sub: `${chopReg} ranging / chop`, cls: '' }
+    ];
+    for (const c of cards) {
+      root.appendChild(el('div', { className: 'hero-card' }, [
+        el('div', { className: 'hero-label', text: c.label }),
+        el('div', { className: `hero-val mono ${c.cls}`, text: c.value }),
+        el('div', { className: 'hero-sub', text: c.sub })
+      ]));
+    }
+  }
+
+  function sysSignalButton(symbol, entry) {
     if (!entry) return el('td', { className: 'neu', text: '—' });
     const score = `${Math.round(Number(entry.scorePct ?? 0))}%`;
-    if (entry.bias === 'LONG_BIAS') {
-      return el('td', {}, el('span', { className: 'pill pill-emerald mono', text: `L ${score}` }));
-    }
-    if (entry.bias === 'SHORT_BIAS') {
-      return el('td', {}, el('span', { className: 'pill pill-rose mono', text: `S ${score}` }));
-    }
-    return el('td', {}, el('span', { className: 'pill pill-muted mono', text: score }));
+    const isLong = entry.bias === 'LONG_BIAS';
+    const isShort = entry.bias === 'SHORT_BIAS';
+    const pillCls = isLong ? 'pill-emerald' : isShort ? 'pill-rose' : 'pill-muted';
+    const txt = isLong ? `L ${score}` : isShort ? `S ${score}` : score;
+
+    return el('td', {}, el('button', {
+      type: 'button',
+      className: 'pill-btn',
+      title: 'Tap to see why this triggered or stayed neutral',
+      onClick: () => {
+        const cur = ui.inspectedSignal;
+        ui.inspectedSignal = (cur && cur.symbol === symbol && cur.code === entry.code)
+          ? null
+          : { symbol, code: entry.code };
+        renderScanner(getLivePriceMap());
+      }
+    }, el('span', { className: `pill ${pillCls} mono`, text: txt })));
   }
 
   function renderScanner(priceMap) {
-    const q = ui.search.trim().toLowerCase();
-    const assets = filterByMarket(Array.isArray(ui.state?.assets) ? ui.state.assets : [])
-      .filter((a) => !q || a.symbol.toLowerCase().includes(q) || String(a.name || '').toLowerCase().includes(q));
+    const marketAssets = filterByMarket(Array.isArray(ui.state?.assets) ? ui.state.assets : []);
+    renderSignalsSummary(marketAssets);
 
-    $('scannerCountLabel').textContent = `${assets.length} asset${assets.length === 1 ? '' : 's'}`;
+    const q = ui.search.trim().toLowerCase();
+    const assets = marketAssets.filter((a) => !q || a.symbol.toLowerCase().includes(q) || String(a.name || '').toLowerCase().includes(q));
+
+    $('scannerCountLabel').textContent = `${assets.length} asset${assets.length === 1 ? '' : 's'} • Tap any S1–S4 pill to see trigger / block reason`;
     const body = $('scannerBody');
     clear(body);
 
     if (!assets.length) {
-      body.appendChild(el('tr', {}, el('td', { colspan: '9', className: 'neu', style: { textAlign: 'center', padding: '20px' }, text: 'No scanner rows to display yet.' })));
+      body.appendChild(el('tr', {}, el('td', { colspan: '10', className: 'neu', style: { textAlign: 'center', padding: '20px' }, text: 'No scanner rows to display yet.' })));
       return;
     }
 
@@ -904,14 +1170,31 @@
           el('span', { className: 'asset-name', text: `${a.name} • ${a.assetClass === 'CRYPTO' ? 'Crypto' : 'US Stock'}` })
         ]),
         el('td', { className: 'num mono', text: fmtPrice(priceMap.get(a.symbol) ?? a.price) }),
+        el('td', {}, regimePill(a.regime)),
         el('td', {}, trendPill(a.trend1d)),
         el('td', {}, trendPill(a.trend4h)),
         el('td', {}, trendPill(a.trend1h)),
-        sysSignalCell(byCode.get('S1_INST')),
-        sysSignalCell(byCode.get('S2_VWAP')),
-        sysSignalCell(byCode.get('S3_TREND')),
-        sysSignalCell(byCode.get('S4_SCORE'))
+        sysSignalButton(a.symbol, byCode.get('S1_INST')),
+        sysSignalButton(a.symbol, byCode.get('S2_VWAP')),
+        sysSignalButton(a.symbol, byCode.get('S3_TREND')),
+        sysSignalButton(a.symbol, byCode.get('S4_SCORE'))
       ]));
+
+      if (ui.inspectedSignal && ui.inspectedSignal.symbol === a.symbol) {
+        const entry = byCode.get(ui.inspectedSignal.code);
+        if (entry) {
+          const isWait = entry.bias === 'WAIT';
+          const detailText = isWait
+            ? (entry.blockReason || 'Failed one or more mandatory entry gates (trigger, trend, orderflow, or R:R ≥ 1.5). Will populate exact gate reason on next scan.')
+            : (entry.reason || 'All mandatory gates passed and R:R ≥ 1.5.');
+          body.appendChild(el('tr', { className: 'scanner-explain-row' }, [
+            el('td', { colspan: '10' }, [
+              el('strong', { text: `${a.symbol} • ${systemLabel(entry.code)} (${Math.round(Number(entry.scorePct ?? 0))}% — ${isWait ? 'NEUTRAL / BLOCKED' : entry.bias.replace('_BIAS', '')}): ` }),
+              el('span', { text: detailText })
+            ])
+          ]));
+        }
+      }
     }
   }
 
@@ -919,17 +1202,21 @@
     if (!ui.state) return;
     renderHeader();
     const priceMap = getLivePriceMap();
+    const btc = getBtcBenchmark(priceMap);
     const marketTrades = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
-    const scopedTrades = ui.system === 'ALL'
-      ? marketTrades
-      : marketTrades.filter((t) => t.systemCode === ui.system);
+    const scopedTrades = ui.system === 'ALL' ? marketTrades : marketTrades.filter((t) => t.systemCode === ui.system);
 
-    renderHero(marketTrades, priceMap);
-    renderLeaderboard(marketTrades, priceMap);
-    renderEquityChart(marketTrades, priceMap);
-    renderAudit(scopedTrades, priceMap);
-    renderTrades(scopedTrades, priceMap);
-    renderScanner(priceMap);
+    if (ui.view === 'performance') {
+      renderHero(marketTrades, priceMap, btc);
+      renderLeaderboard(marketTrades, priceMap);
+      renderEquityChart(marketTrades, priceMap, btc);
+      renderAudit(scopedTrades, priceMap, btc);
+      renderBreakdowns(scopedTrades, priceMap, btc);
+    } else if (ui.view === 'trades') {
+      renderTrades(scopedTrades, priceMap);
+    } else {
+      renderScanner(priceMap);
+    }
   }
 
   function scheduleLiveRender() {
@@ -937,25 +1224,16 @@
     if (ui.renderTimer) return;
     ui.renderTimer = setTimeout(() => {
       ui.renderTimer = null;
-      if (ui.uiDirty) {
-        ui.uiDirty = false;
-        renderAll();
-      }
+      if (ui.uiDirty) { ui.uiDirty = false; renderAll(); }
     }, 1000);
   }
 
   function setFeedMode(mode) {
-    if (ui.feedMode !== mode) {
-      ui.feedMode = mode;
-      renderHeader();
-    }
+    if (ui.feedMode !== mode) { ui.feedMode = mode; renderHeader(); }
   }
 
   function stopRestPolling() {
-    if (ui.pollTimer) {
-      clearInterval(ui.pollTimer);
-      ui.pollTimer = null;
-    }
+    if (ui.pollTimer) { clearInterval(ui.pollTimer); ui.pollTimer = null; }
   }
 
   async function pollCryptoRest(symbols) {
@@ -970,101 +1248,61 @@
           const now = Date.now();
           for (const r of rows) {
             const p = Number(r.price);
-            if (r.symbol && Number.isFinite(p) && p > 0) {
-              ui.livePrices.set(r.symbol, { price: p, ts: now });
-            }
+            if (r.symbol && Number.isFinite(p) && p > 0) ui.livePrices.set(r.symbol, { price: p, ts: now });
           }
           setFeedMode('POLL');
           scheduleLiveRender();
           return;
         }
-      } catch {
-        // try fallback host
-      }
+      } catch {}
     }
   }
 
   function startRestPolling(symbols) {
     if (ui.pollTimer) return;
     pollCryptoRest(symbols);
-    ui.pollTimer = setInterval(() => {
-      if (!document.hidden) pollCryptoRest(symbols);
-    }, 5000);
+    ui.pollTimer = setInterval(() => { if (!document.hidden) pollCryptoRest(symbols); }, 5000);
   }
 
   function connectLiveCryptoFeed() {
     const symbols = (Array.isArray(ui.state?.assets) ? ui.state.assets : [])
       .filter((a) => a.assetClass === 'CRYPTO' && typeof a.symbol === 'string')
-      .map((a) => a.symbol.toUpperCase())
-      .sort();
-
+      .map((a) => a.symbol.toUpperCase()).sort();
     if (!symbols.length) return;
     const key = symbols.join(',');
-    if (ui.ws && ui.wsKey === key && (ui.ws.readyState === WebSocket.OPEN || ui.ws.readyState === WebSocket.CONNECTING)) {
-      return;
-    }
-
-    if (ui.ws) {
-      try { ui.ws.close(); } catch {}
-      ui.ws = null;
-    }
+    if (ui.ws && ui.wsKey === key && (ui.ws.readyState === WebSocket.OPEN || ui.ws.readyState === WebSocket.CONNECTING)) return;
+    if (ui.ws) { try { ui.ws.close(); } catch {} ui.ws = null; }
     ui.wsKey = key;
 
     const streams = symbols.map((s) => `${s.toLowerCase()}@miniTicker`).join('/');
-    const wsUrls = [
-      `wss://stream.binance.com:9443/stream?streams=${streams}`,
-      `wss://stream.binance.us:9443/stream?streams=${streams}`
-    ];
-
+    const wsUrls = [`wss://stream.binance.com:9443/stream?streams=${streams}`, `wss://stream.binance.us:9443/stream?streams=${streams}`];
     let idx = 0;
     const tryConnect = () => {
-      if (idx >= wsUrls.length) {
-        startRestPolling(symbols);
-        return;
-      }
+      if (idx >= wsUrls.length) { startRestPolling(symbols); return; }
       let opened = false;
       try {
         const ws = new WebSocket(wsUrls[idx++]);
         ui.ws = ws;
-
-        ws.addEventListener('open', () => {
-          opened = true;
-          stopRestPolling();
-          setFeedMode('WS');
-        });
-
+        ws.addEventListener('open', () => { opened = true; stopRestPolling(); setFeedMode('WS'); });
         ws.addEventListener('message', (evt) => {
           try {
             const msg = JSON.parse(evt.data);
             const d = msg?.data ?? msg;
-            const sym = d?.s;
-            const price = Number(d?.c);
+            const sym = d?.s, price = Number(d?.c);
             if (sym && Number.isFinite(price) && price > 0) {
               ui.livePrices.set(sym, { price, ts: Date.now() });
               if (!document.hidden) scheduleLiveRender();
             }
           } catch {}
         });
-
         ws.addEventListener('close', () => {
           if (ui.ws !== ws) return;
-          if (!opened) {
-            tryConnect();
-          } else {
-            setFeedMode('OFF');
-            startRestPolling(symbols);
-            setTimeout(() => connectLiveCryptoFeed(), 15_000);
-          }
+          if (!opened) tryConnect();
+          else { setFeedMode('OFF'); startRestPolling(symbols); setTimeout(() => connectLiveCryptoFeed(), 15_000); }
         });
-
-        ws.addEventListener('error', () => {
-          try { ws.close(); } catch {}
-        });
-      } catch {
-        tryConnect();
-      }
+        ws.addEventListener('error', () => { try { ws.close(); } catch {} });
+      } catch { tryConnect(); }
     };
-
     tryConnect();
   }
 
@@ -1083,7 +1321,7 @@
       renderAll();
       connectLiveCryptoFeed();
     } catch (err) {
-      errEl.textContent = `Could not load ./data/state.json (${err.message}). If you just enabled GitHub Pages, wait 1–2 minutes and click Refresh.`;
+      errEl.textContent = `Could not load ./data/state.json (${err.message}).`;
       errEl.classList.remove('hidden');
     } finally {
       btn.disabled = false;
@@ -1093,23 +1331,43 @@
 
   // Event bindings
   $('refreshBtn').addEventListener('click', loadState);
-  $('clearSystemBtn').addEventListener('click', () => {
-    ui.system = 'ALL';
-    renderAll();
-  });
+  const clearSys = () => { ui.system = 'ALL'; renderAll(); };
+  $('clearSystemBtn').addEventListener('click', clearSys);
+  $('clearSystemBtnTrades').addEventListener('click', clearSys);
 
-  document.querySelectorAll('.tab').forEach((btn) => {
+  document.querySelectorAll('.view-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.market = btn.dataset.market;
+      ui.view = btn.dataset.view;
+      try { localStorage.setItem('qp_view', ui.view); } catch {}
       renderAll();
     });
   });
 
-  document.querySelectorAll('.chip').forEach((btn) => {
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => { ui.market = btn.dataset.market; renderAll(); });
+  });
+
+  document.querySelectorAll('[data-status]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.statusFilter = btn.dataset.status;
-      document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === btn));
-      renderAll();
+      document.querySelectorAll('[data-status]').forEach((c) => c.classList.toggle('active', c === btn));
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderTrades(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-breakdown]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.breakdown = btn.dataset.breakdown;
+      document.querySelectorAll('[data-breakdown]').forEach((c) => c.classList.toggle('active', c === btn));
+      if (ui.state) {
+        const pm = getLivePriceMap();
+        const mt = filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []);
+        renderBreakdowns(ui.system === 'ALL' ? mt : mt.filter((t) => t.systemCode === ui.system), pm, getBtcBenchmark(pm));
+      }
     });
   });
 
@@ -1120,12 +1378,11 @@
 
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
-      if (ui.state) renderEquityChart(filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []), getLivePriceMap());
+      if (ui.state && ui.view === 'performance') {
+        const pm = getLivePriceMap();
+        renderEquityChart(filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []), pm, getBtcBenchmark(pm));
+      }
     }).observe($('equityCanvas'));
-  } else {
-    window.addEventListener('resize', () => {
-      if (ui.state) renderEquityChart(filterByMarket(Array.isArray(ui.state.trades) ? ui.state.trades : []), getLivePriceMap());
-    });
   }
 
   loadState();

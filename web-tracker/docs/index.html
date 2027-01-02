@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="shell">
@@ -48,51 +48,85 @@
       No scan data yet. In GitHub, open <strong>Actions → QuantPulse 24/7 Web Tracker → Run workflow</strong> to populate your first live snapshot.
     </div>
 
+    <!-- Primary View Tabs (cut scrolling) -->
+    <nav class="view-tabs" role="tablist" aria-label="Dashboard sections">
+      <button type="button" class="view-tab active" data-view="performance" role="tab" aria-selected="true">Performance</button>
+      <button type="button" class="view-tab" data-view="trades" role="tab" aria-selected="false">Trades</button>
+      <button type="button" class="view-tab" data-view="signals" role="tab" aria-selected="false">Live Signals</button>
+    </nav>
+
+    <!-- Market Filter -->
     <nav class="market-tabs" role="tablist" aria-label="Market filter">
       <button type="button" class="tab active" data-market="ALL" role="tab" aria-selected="true">All Markets</button>
       <button type="button" class="tab" data-market="CRYPTO" role="tab" aria-selected="false">Crypto</button>
       <button type="button" class="tab" data-market="US_STOCK" role="tab" aria-selected="false">US Stocks</button>
     </nav>
 
-    <section class="hero-strip" id="heroStrip" aria-label="Portfolio summary"></section>
+    <!-- ===== PERFORMANCE TAB ===== -->
+    <div id="viewPerformance" class="view-pane">
+      <section class="hero-strip" id="heroStrip" aria-label="Portfolio summary"></section>
 
-    <main class="grid">
-      <section class="panel span-full" aria-labelledby="leaderboardHeading">
-        <div class="panel-head">
-          <div>
-            <h2 id="leaderboardHeading">4-System Leaderboard</h2>
-            <p class="panel-sub">Ranked by closed return (or live open PnL before first close) • Tap to filter</p>
+      <div class="grid">
+        <section class="panel span-full" aria-labelledby="leaderboardHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="leaderboardHeading">4-System Leaderboard</h2>
+              <p class="panel-sub">Ranked by closed return (or live open PnL before first close) • Tap to filter</p>
+            </div>
+            <button type="button" class="btn-ghost hidden" id="clearSystemBtn">Show All Systems</button>
           </div>
-          <button type="button" class="btn-ghost hidden" id="clearSystemBtn">Show All Systems</button>
-        </div>
-        <div id="leaderboardBody" class="leaderboard-grid"></div>
-      </section>
+          <div id="leaderboardBody" class="leaderboard-grid"></div>
+        </section>
 
-      <section class="panel span-left" aria-labelledby="equityHeading">
-        <div class="panel-head">
-          <div>
-            <h2 id="equityHeading">Equity &amp; Open Exposure</h2>
-            <p class="panel-sub" id="equitySubLabel">Indexed from 100.0 (closed trades, net of fees &amp; slippage)</p>
+        <section class="panel span-left" aria-labelledby="equityHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="equityHeading">Equity Curve vs BTC B&amp;H</h2>
+              <p class="panel-sub" id="equitySubLabel">Indexed from 100.0 (closed trades, net of fees &amp; slippage)</p>
+            </div>
           </div>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="equityCanvas" aria-label="4-system equity curve chart"></canvas>
-          <div id="openPreviewWrap" class="open-preview hidden" aria-label="Live open PnL comparison"></div>
-        </div>
-        <div id="equityLegend" class="legend"></div>
-      </section>
-
-      <section class="panel span-right" aria-labelledby="auditHeading">
-        <div class="panel-head">
-          <div>
-            <h2 id="auditHeading">Audit Scoreboard</h2>
-            <p class="panel-sub" id="auditScopeLabel">All Systems • All Markets</p>
+          <div class="chart-wrap">
+            <canvas id="equityCanvas" aria-label="4-system equity curve vs BTC buy-and-hold chart"></canvas>
+            <div id="openPreviewWrap" class="open-preview hidden" aria-label="Live open PnL comparison"></div>
           </div>
-        </div>
-        <div id="statsGrid" class="stats-grid"></div>
-      </section>
+          <div id="equityLegend" class="legend"></div>
+        </section>
 
-      <section class="panel span-full" aria-labelledby="tradesHeading">
+        <section class="panel span-right" aria-labelledby="auditHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="auditHeading">Audit Scoreboard</h2>
+              <p class="panel-sub" id="auditScopeLabel">All Systems • All Markets</p>
+            </div>
+          </div>
+          <div id="statsGrid" class="stats-grid"></div>
+        </section>
+
+        <section class="panel span-full" aria-labelledby="breakdownHeading">
+          <div class="panel-head trades-head">
+            <div>
+              <h2 id="breakdownHeading">Performance Breakdown</h2>
+              <p class="panel-sub" id="breakdownSub">Compared against BTC Buy-and-Hold benchmark</p>
+            </div>
+            <div class="chip-row" role="group" aria-label="Breakdown mode">
+              <button type="button" class="chip active" data-breakdown="direction">Long / Short</button>
+              <button type="button" class="chip" data-breakdown="symbol">By Symbol</button>
+              <button type="button" class="chip" data-breakdown="regime">By Regime</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="breakdown-table">
+              <thead id="breakdownHead"></thead>
+              <tbody id="breakdownBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== TRADES TAB ===== -->
+    <div id="viewTrades" class="view-pane hidden">
+      <section class="panel" aria-labelledby="tradesHeading">
         <div class="panel-head trades-head">
           <div>
             <h2 id="tradesHeading">Tracked Paper Trades</h2>
@@ -101,17 +135,41 @@
           <div class="chip-row" role="group" aria-label="Trade status filter">
             <button type="button" class="chip active" data-status="ALL">All</button>
             <button type="button" class="chip" data-status="OPEN">Open</button>
+            <button type="button" class="chip" data-status="RUNNERS">Runners (10%)</button>
             <button type="button" class="chip" data-status="RESOLVED">Resolved</button>
           </div>
         </div>
+        <div class="filter-bar hidden" id="activeSystemFilterBar">
+          <span id="activeSystemFilterText" class="pill pill-gold">Filtered</span>
+          <button type="button" class="btn-ghost" id="clearSystemBtnTrades">Show All Systems</button>
+        </div>
         <div id="tradesList" class="trades-list"></div>
       </section>
+    </div>
 
-      <section class="panel span-full" aria-labelledby="scannerHeading">
+    <!-- ===== LIVE SIGNALS TAB ===== -->
+    <div id="viewSignals" class="view-pane hidden">
+      <section class="hero-strip" id="signalsSummaryStrip" aria-label="Live signal summary"></section>
+
+      <details class="info-accordion">
+        <summary>Why can 75% stay grey (neutral) instead of firing a signal?</summary>
+        <div class="info-body">
+          <p>A score of <strong>75% (3/4 factors)</strong> measures alignment, <strong>not</strong> automatic entry. Every system requires extra confirmation gates before flipping green (Long) or red (Short) — so two coins at 75% can differ (e.g., one passed the trigger gate, the other didn't):</p>
+          <ul>
+            <li><strong>S1 Inst:</strong> Needs 3/4 factors <em>plus</em> an active <strong>CRT sweep or Wick rejection</strong>, an <strong>SMC trigger</strong> (CHoCH/BOS/FVG), and <strong>R:R ≥ 1.5</strong>.</li>
+            <li><strong>S2 VWAP / Inv:</strong> Needs 3/4 factors <em>plus</em> <strong>VWAP alignment</strong>, an <strong>orderflow/divergence edge</strong> (CVD absorption, RSI div, or CVD slope with VWAP), non-opposing <strong>4H trend</strong>, and <strong>R:R ≥ 1.5</strong>.</li>
+            <li><strong>S3 Trend:</strong> Needs <strong>all</strong> of: EMA50/200 alignment, <strong>ADX ≥ 25</strong>, inside the <strong>Fib 0.618 golden zone</strong>, OBV confirming, and <strong>R:R ≥ 1.5</strong>.</li>
+            <li><strong>S4 Score:</strong> Needs <strong>Score ≥ 72</strong> <em>plus</em> right side of <strong>EMA200</strong>, <strong>Volume Profile POC/HVN</strong> filter, healthy <strong>ATR (0.35–6.5%)</strong>, and <strong>R:R ≥ 1.5</strong>.</li>
+          </ul>
+          <p class="info-tip"><strong>Tip:</strong> Tap any signal pill in the table below to see the exact gate that triggered or blocked that coin on the latest scan.</p>
+        </div>
+      </details>
+
+      <section class="panel" aria-labelledby="scannerHeading">
         <div class="panel-head trades-head">
           <div>
             <h2 id="scannerHeading">Live Market Scanner</h2>
-            <p class="panel-sub" id="scannerCountLabel">0 assets</p>
+            <p class="panel-sub" id="scannerCountLabel">0 assets • Tap any S1–S4 pill to inspect gate reason</p>
           </div>
           <input
             type="search"
@@ -127,6 +185,7 @@
               <tr>
                 <th class="sticky-col">Asset</th>
                 <th class="num">Price</th>
+                <th>Regime</th>
                 <th>1D</th>
                 <th>4H</th>
                 <th>1H</th>
@@ -140,13 +199,13 @@
           </table>
         </div>
       </section>
-    </main>
+    </div>
 
     <footer class="footer">
-      <span>QuantPulse Cloud Paper-Tracker • 100% Free GitHub Actions + Pages • Not financial advice</span>
+      <span>QuantPulse Cloud Paper-Tracker • 50% TP1 / 40% TP2 / 10% Trailing Runner • Not financial advice</span>
     </footer>
   </div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
