@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div class="shell">
@@ -158,7 +158,7 @@
           <ul>
             <li><strong>S1 Inst:</strong> Needs 3/4 factors <em>plus</em> an active <strong>CRT sweep or Wick rejection</strong>, an <strong>SMC trigger</strong> (CHoCH/BOS/FVG), and <strong>R:R ≥ 1.5</strong>.</li>
             <li><strong>S2 VWAP / Inv:</strong> Needs 3/4 factors <em>plus</em> <strong>VWAP alignment</strong>, an <strong>orderflow/divergence edge</strong> (CVD absorption, RSI div, or CVD slope with VWAP), non-opposing <strong>4H trend</strong>, and <strong>R:R ≥ 1.5</strong>.</li>
-            <li><strong>S3 Trend:</strong> Needs <strong>all</strong> of: EMA50/200 alignment, <strong>ADX ≥ 25</strong>, inside the <strong>Fib 0.618 golden zone</strong>, OBV confirming, and <strong>R:R ≥ 1.5</strong>.</li>
+            <li><strong>S3 RSI2 (1D):</strong> Mean-reversion both ways on closed daily bars. Long when <strong>1D close &gt; EMA(200) &amp; RSI(2) &lt; 10</strong>; Short when <strong>1D close &lt; EMA(200) &amp; RSI(2) &gt; 90</strong>. Exits on <strong>5% hard SL</strong> or daily close crossing <strong>SMA(5)</strong> (no fixed TP, close-on-opposite off).</li>
             <li><strong>S4 Score:</strong> Needs <strong>Score ≥ 72</strong> <em>plus</em> right side of <strong>EMA200</strong>, <strong>Volume Profile POC/HVN</strong> filter, healthy <strong>ATR (0.35–6.5%)</strong>, and <strong>R:R ≥ 1.5</strong>.</li>
           </ul>
           <p class="info-tip"><strong>Tip:</strong> Tap any signal pill in the table below to see the exact gate that triggered or blocked that coin on the latest scan.</p>
@@ -206,6 +206,6 @@
     </footer>
   </div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

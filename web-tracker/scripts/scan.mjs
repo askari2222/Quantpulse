@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ema,
+  rsi,
   computeSnapshot,
   computeAnchoredVwap,
   computeVolumeProfile,
@@ -16,6 +17,19 @@ import {
   detectCrtSweep,
   detectWickZone
 } from './indicators.mjs';
+
+function sma(values, period) {
+  const n = values.length;
+  const out = new Array(n).fill(NaN);
+  if (n < period || period <= 0) return out;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    sum += values[i];
+    if (i >= period) sum -= values[i - period];
+    if (i >= period - 1) out[i] = sum / period;
+  }
+  return out;
+}
 
 // ===== CONFIGURATION (edit freely) =====
 const INVERT_S2 = true; // Matches current Android app S2 Inv mode; set false to use raw S2 signals
@@ -74,7 +88,7 @@ const STOCK_PAIRS = [
 const SYSTEMS = [
   { code: 'S1_INST', label: 'S1 Inst', fullName: '4-Factor Institutional Confluence', tfs: '4H / 1D' },
   { code: 'S2_VWAP', label: INVERT_S2 ? 'S2 Inv' : 'S2 VWAP', fullName: INVERT_S2 ? 'VWAP + Orderflow (Inverted)' : 'VWAP + Volume Profile + Orderflow', tfs: '1H / 4H' },
-  { code: 'S3_TREND', label: 'S3 Trend', fullName: 'Trend Pullback + Volatility Filter', tfs: '4H / 1D' },
+  { code: 'S3_TREND', label: 'S3 RSI2', fullName: 'RSI(2) Mean Reversion Both Ways', tfs: '1D' },
   { code: 'S4_SCORE', label: 'S4 Score', fullName: 'Weighted Confluence Scoring Engine', tfs: '4H / 1D' }
 ];
 
@@ -355,34 +369,60 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   const s2PassedNames = s2Factors.filter((f) => f.pass).map((f) => f.name).join(' + ');
   const s2Reason = `${INVERT_S2 ? `Inverted raw ${lean2 ? 'LONG' : 'SHORT'}` : (lean2 ? 'LONG' : 'SHORT')} (${pass2}/4): ${s2PassedNames || 'None'} (R:R ${lv2.rr.toFixed(2)})`;
 
-  // S3: Trend Pullback + Volatility Filter
-  const biasBull3 = macro.currentEma50 > macro.currentEma200 && price >= macro.currentEma200 * 0.992;
-  const biasBear3 = macro.currentEma50 < macro.currentEma200 && price <= macro.currentEma200 * 1.008;
-  const adxStrong = htf.currentAdx >= 25;
-  const fib = computeFibGoldenZone(htf.closedCandles, 55, price, htfAtr);
-  const obv = computeObv(mid.closedCandles, 14);
-  const b3 = (biasBull3 ? 30 : 0) + (adxStrong ? 20 : htf.currentAdx >= 20 ? 10 : 0) + (fib.inBullGoldenZone ? 25 : 0) + (obv.bullishTrend ? 25 : 0);
-  const s3s = (biasBear3 ? 30 : 0) + (adxStrong ? 20 : htf.currentAdx >= 20 ? 10 : 0) + (fib.inBearGoldenZone ? 25 : 0) + (obv.bearishTrend ? 25 : 0);
-  const lean3 = b3 >= s3s;
-  const lv3 = buildLevels(lean3, price, lean3 ? fib.bullZoneLow - htfAtr * 0.65 : fib.bearZoneHigh + htfAtr * 0.65, htfAtr, lean3 && fib.swingHigh > price ? fib.swingHigh : !lean3 && fib.swingLow < price ? fib.swingLow : null);
-  const s3BiasOk = lean3 ? biasBull3 : biasBear3;
-  const s3FibOk = lean3 ? fib.inBullGoldenZone : fib.inBearGoldenZone;
-  const s3ObvOk = lean3 ? obv.bullishTrend : obv.bearishTrend;
-  const bias3 = lv3.rr >= MIN_RR && adxStrong && s3BiasOk && s3FibOk && s3ObvOk
-    ? (lean3 ? 'LONG_BIAS' : 'SHORT_BIAS') : 'WAIT';
-  const s3Blocks = [];
-  if (!s3BiasOk) s3Blocks.push('EMA50/200 trend not aligned');
-  if (!adxStrong) s3Blocks.push(`ADX ${htf.currentAdx.toFixed(1)} < 25`);
-  if (!s3FibOk) s3Blocks.push('Outside Fib 0.618 golden zone');
-  if (!s3ObvOk) s3Blocks.push('OBV trend not confirming');
-  if (lv3.rr < MIN_RR) s3Blocks.push(`R:R ${lv3.rr.toFixed(2)} < ${MIN_RR}`);
-  const s3Factors = [
-    { name: 'EMA50/200', pass: s3BiasOk },
-    { name: `ADX ${htf.currentAdx.toFixed(0)}`, pass: adxStrong },
-    { name: 'Fib Zone', pass: s3FibOk },
-    { name: 'OBV', pass: s3ObvOk }
-  ];
-  const s3Reason = `${lean3 ? 'Bull' : 'Bear'} pullback: EMA50/200 + ADX ${htf.currentAdx.toFixed(1)} + Fib + OBV (R:R ${lv3.rr.toFixed(2)})`;
+  // S3: RSI(2) Mean Reversion Both Ways (1D closed bars only)
+  // Entry: Long when close > EMA(200) && RSI(2) < 10 | Short when close < EMA(200) && RSI(2) > 90
+  // Exit:  5% hard SL, TP = 0 (none), Long close > SMA(5), Short close < SMA(5), close-on-opposite OFF
+  let bias3 = 'WAIT';
+  let score3 = 0;
+  let sl3 = price;
+  let sma5Price3 = null;
+  let entryBarTsMs3 = null;
+  let s3Factors = [{ name: '1D History (205+)', pass: false }];
+  let s3Blocks = ['Need 205+ closed 1D bars'];
+  let s3Reason = 'Insufficient 1D history for EMA(200) + RSI(2)';
+  if (s1d && s1d.closedCandles.length >= 205) {
+    const dBars = s1d.closedCandles;
+    const dCloses = dBars.map((c) => c.close);
+    const dEma200 = ema(dCloses, 200);
+    const dRsi2 = rsi(dCloses, 2);
+    const dSma5 = sma(dCloses, 5);
+    const lastIdx = dBars.length - 1;
+    const dClose = dCloses[lastIdx];
+    const lastEma200 = dEma200[lastIdx];
+    const lastRsi2 = dRsi2[lastIdx];
+    const lastSma5 = dSma5[lastIdx];
+    entryBarTsMs3 = dBars[lastIdx].timestampMs;
+    sma5Price3 = Number.isFinite(lastSma5) ? roundSig(lastSma5) : null;
+
+    const aboveEma = dClose > lastEma200;
+    const rsiLongHit = aboveEma && lastRsi2 < 10;
+    const rsiShortHit = !aboveEma && lastRsi2 > 90;
+    if (rsiLongHit) {
+      bias3 = 'LONG_BIAS';
+      sl3 = price * 0.95;
+      score3 = 100;
+    } else if (rsiShortHit) {
+      bias3 = 'SHORT_BIAS';
+      sl3 = price * 1.05;
+      score3 = 100;
+    } else {
+      sl3 = aboveEma ? price * 0.95 : price * 1.05;
+      score3 = Math.round(Math.max(0, Math.min(99, aboveEma
+        ? (1 - lastRsi2 / 50) * 100
+        : ((lastRsi2 - 50) / 50) * 100)));
+    }
+    const emaDirStr = aboveEma ? '>' : '<';
+    const targetRsiStr = aboveEma ? 'RSI(2) < 10' : 'RSI(2) > 90';
+    s3Factors = [
+      { name: aboveEma ? '1D > EMA200' : '1D < EMA200', pass: true },
+      { name: `RSI(2) ${lastRsi2.toFixed(1)}`, pass: rsiLongHit || rsiShortHit },
+      { name: `SMA(5) ${sma5Price3 != null ? roundSig(sma5Price3) : '—'}`, pass: true }
+    ];
+    s3Blocks = bias3 === 'WAIT'
+      ? [`1D Close ${roundSig(dClose)} ${emaDirStr} EMA200 ${roundSig(lastEma200)} • RSI(2) ${lastRsi2.toFixed(1)} (need ${targetRsiStr}) • SMA(5) ${sma5Price3 != null ? sma5Price3 : '—'}`]
+      : [];
+    s3Reason = `1D RSI(2) ${lastRsi2.toFixed(1)} (${aboveEma ? 'above' : 'below'} EMA200 ${roundSig(lastEma200)}) • Exit: 5% SL or 1D close ${aboveEma ? '>' : '<'} SMA(5) ${sma5Price3 != null ? sma5Price3 : '—'}`;
+  }
 
   // S4: Weighted Confluence Scoring Engine (CP-SCI proxy)
   const vp4 = computeVolumeProfile(htf.closedCandles, 96, 24, price, htfAtr);
@@ -427,7 +467,7 @@ function evaluateFourSystems(price, s1d, s4h, s1h, s15m) {
   return [
     { systemCode: 'S1_INST', bias: bias1, scorePct: Math.max(b1, s1s), entryPrice: price, stopLossPrice: lv1.sl, target1Price: lv1.tp1, target2Price: lv1.tp2, rr: lv1.rr, reason: s1Reason, blockReason: bias1 === 'WAIT' ? s1Blocks.join(' • ') : '', factors: s1Factors, regime, adx },
     { systemCode: 'S2_VWAP', bias: bias2, scorePct: Math.max(b2, s2s), entryPrice: price, stopLossPrice: lv2.sl, target1Price: lv2.tp1, target2Price: lv2.tp2, rr: lv2.rr, reason: s2Reason, blockReason: bias2 === 'WAIT' ? s2Blocks.join(' • ') : '', factors: s2Factors, regime, adx },
-    { systemCode: 'S3_TREND', bias: bias3, scorePct: Math.max(b3, s3s), entryPrice: price, stopLossPrice: lv3.sl, target1Price: lv3.tp1, target2Price: lv3.tp2, rr: lv3.rr, reason: s3Reason, blockReason: bias3 === 'WAIT' ? s3Blocks.join(' • ') : '', factors: s3Factors, regime, adx },
+    { systemCode: 'S3_TREND', bias: bias3, scorePct: score3, entryPrice: price, stopLossPrice: sl3, target1Price: 0, target2Price: 0, rr: 0, exitMode: 'RSI2_SMA5', sma5Price: sma5Price3, entryBarTsMs: entryBarTsMs3, reason: s3Reason, blockReason: bias3 === 'WAIT' ? s3Blocks.join(' • ') : '', factors: s3Factors, regime, adx },
     { systemCode: 'S4_SCORE', bias: bias4, scorePct: score4, entryPrice: price, stopLossPrice: lv4.sl, target1Price: lv4.tp1, target2Price: lv4.tp2, rr: lv4.rr, reason: s4Reason, blockReason: bias4 === 'WAIT' ? s4Blocks.join(' • ') : '', factors: s4Factors, regime, adx }
   ];
 }
@@ -525,8 +565,158 @@ function build15mEma20Map(c15m) {
   return map;
 }
 
-function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null) {
+function build1dSma5Series(c1d) {
+  const closed = (c1d ?? []).filter((c) => c.isClosed).sort((a, b) => a.timestampMs - b.timestampMs);
+  if (closed.length < 5) return { bars: [], sma5: [], latestSma5: null };
+  const s5 = sma(closed.map((c) => c.close), 5);
+  const lastVal = s5[s5.length - 1];
+  return {
+    bars: closed,
+    sma5: s5,
+    latestSma5: Number.isFinite(lastVal) ? roundSig(lastVal) : null
+  };
+}
+
+function updateRsi2Trade(t, bars, livePrice, now, sma5Series) {
+  const isLong = t.direction === 'LONG_BIAS';
+  const sl = Number(t.initialStopLossPrice ?? t.stopLossPrice);
+  let best = Number(t.bestPriceSeen);
+  let worst = Number(t.worstPriceSeen);
+  const dBars = sma5Series?.bars ?? [];
+  const dSma5 = sma5Series?.sma5 ?? [];
+  const latestSma5 = sma5Series?.latestSma5 ?? t.sma5Price ?? null;
+
+  // Build list of chronological events: intrabar SL checks + strictly later closed 1D SMA(5) exits
+  const exitCandidates = [];
+  for (let i = 0; i < dBars.length; i++) {
+    const db = dBars[i];
+    const isAfterEntryBar = t.entryBarTsMs != null
+      ? db.timestampMs > t.entryBarTsMs
+      : db.timestampMs >= t.openedAtMs;
+    if (!isAfterEntryBar) continue;
+    const sVal = dSma5[i];
+    if (!Number.isFinite(sVal)) continue;
+    const crossExit = isLong ? db.close > sVal : db.close < sVal;
+    if (crossExit) exitCandidates.push({ ts: db.timestampMs, close: db.close, sma5: roundSig(sVal) });
+  }
+  const firstSmaExit = exitCandidates[0] ?? null;
+
+  for (const b of bars) {
+    if (b.timestampMs < t.openedAtMs) continue;
+    // If a closed daily SMA(5) exit happened strictly earlier than this bar, resolve on that daily close first
+    if (firstSmaExit && b.timestampMs > firstSmaExit.ts) {
+      const net = netReturnPct(isLong, t.entryPrice, firstSmaExit.close);
+      const sparkline = sampleSparkline(t.entryPrice, bars.filter((x) => x.timestampMs <= firstSmaExit.ts), firstSmaExit.close);
+      return {
+        ...t,
+        status: 'SMA5_EXIT',
+        stopLossPrice: sl,
+        sma5Price: firstSmaExit.sma5,
+        runnerTrailTier: null,
+        exitReason: 'RSI2_SMA5_EXIT',
+        closedAtMs: Math.max(t.openedAtMs, firstSmaExit.ts),
+        exitPrice: firstSmaExit.close,
+        bestPriceSeen: best,
+        worstPriceSeen: worst,
+        unrealizedPnlPct: 0,
+        realizedPnlPct: net,
+        lastCheckedAtMs: now,
+        sparkline
+      };
+    }
+    const hitSl = isLong ? b.low <= sl : b.high >= sl;
+    if (hitSl) {
+      worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
+      const net = netReturnPct(isLong, t.entryPrice, sl);
+      const sparkline = sampleSparkline(t.entryPrice, bars.filter((x) => x.timestampMs <= b.timestampMs), sl);
+      return {
+        ...t,
+        status: 'HIT_SL',
+        stopLossPrice: sl,
+        sma5Price: latestSma5,
+        runnerTrailTier: null,
+        exitReason: 'INITIAL_SL_HIT',
+        closedAtMs: Math.max(t.openedAtMs, b.timestampMs),
+        exitPrice: sl,
+        bestPriceSeen: best,
+        worstPriceSeen: worst,
+        unrealizedPnlPct: 0,
+        realizedPnlPct: net,
+        lastCheckedAtMs: now,
+        sparkline
+      };
+    }
+    best = isLong ? Math.max(best, b.high) : Math.min(best, b.low);
+    worst = isLong ? Math.min(worst, b.low) : Math.max(worst, b.high);
+  }
+
+  // If a closed daily SMA(5) exit happened and wasn't preceded by an SL hit
+  if (firstSmaExit) {
+    const net = netReturnPct(isLong, t.entryPrice, firstSmaExit.close);
+    const sparkline = sampleSparkline(t.entryPrice, bars, firstSmaExit.close);
+    return {
+      ...t,
+      status: 'SMA5_EXIT',
+      stopLossPrice: sl,
+      sma5Price: firstSmaExit.sma5,
+      runnerTrailTier: null,
+      exitReason: 'RSI2_SMA5_EXIT',
+      closedAtMs: Math.max(t.openedAtMs, firstSmaExit.ts),
+      exitPrice: firstSmaExit.close,
+      bestPriceSeen: best,
+      worstPriceSeen: worst,
+      unrealizedPnlPct: 0,
+      realizedPnlPct: net,
+      lastCheckedAtMs: now,
+      sparkline
+    };
+  }
+
+  if (livePrice > 0) {
+    worst = isLong ? Math.min(worst, livePrice) : Math.max(worst, livePrice);
+    if (isLong ? livePrice <= sl : livePrice >= sl) {
+      const net = netReturnPct(isLong, t.entryPrice, sl);
+      const sparkline = sampleSparkline(t.entryPrice, bars, sl);
+      return {
+        ...t,
+        status: 'HIT_SL',
+        stopLossPrice: sl,
+        sma5Price: latestSma5,
+        runnerTrailTier: null,
+        exitReason: 'INITIAL_SL_HIT',
+        closedAtMs: now,
+        exitPrice: sl,
+        bestPriceSeen: best,
+        worstPriceSeen: worst,
+        unrealizedPnlPct: 0,
+        realizedPnlPct: net,
+        lastCheckedAtMs: now,
+        sparkline
+      };
+    }
+    best = isLong ? Math.max(best, livePrice) : Math.min(best, livePrice);
+  }
+
+  const unreal = livePrice > 0 ? netReturnPct(isLong, t.entryPrice, livePrice) : t.unrealizedPnlPct;
+  const sparkline = sampleSparkline(t.entryPrice, bars, livePrice > 0 ? livePrice : t.entryPrice);
+  return {
+    ...t,
+    stopLossPrice: sl,
+    sma5Price: latestSma5,
+    runnerTrailTier: null,
+    bestPriceSeen: best,
+    worstPriceSeen: worst,
+    unrealizedPnlPct: unreal,
+    lastCheckedAtMs: now,
+    sparkline
+  };
+}
+
+function updateOpenTrade(t, bars, livePrice, now, ema20Map15m = null, sma5Series = null) {
   if (t.status !== 'OPEN') return t;
+  if (t.exitMode === 'RSI2_SMA5') {
+    return updateRsi2Trade(t, bars, livePrice, now, sma5Series);
+  }
   const isLong = t.direction === 'LONG_BIAS';
   let best = t.bestPriceSeen;
   let worst = t.worstPriceSeen;
@@ -671,12 +861,13 @@ async function main() {
 
     // Update open trades for this asset
     const ema20Map15m = build15mEma20Map(c15m);
+    const sma5Series = build1dSma5Series(c1d);
     const justClosed = new Set();
     for (let i = 0; i < trades.length; i++) {
       const t = trades[i];
       if (t.symbol !== pair.symbol || t.status !== 'OPEN' || price <= 0) continue;
       const bars = stitchBars(t.openedAtMs, c15m, c1h, c4h);
-      const upd = updateOpenTrade(t, bars, price, now, ema20Map15m);
+      const upd = updateOpenTrade(t, bars, price, now, ema20Map15m, sma5Series);
       trades[i] = upd;
       if (upd.status !== 'OPEN') {
         justClosed.add(upd.systemCode);
@@ -691,7 +882,9 @@ async function main() {
         const blocked = trades.some((t) =>
           t.symbol === pair.symbol &&
           t.systemCode === ev.systemCode &&
-          (t.status === 'OPEN' || (t.direction === ev.bias && now - (t.closedAtMs ?? t.openedAtMs) < COOLDOWN_MS))
+          (t.status === 'OPEN'
+            || (ev.exitMode === 'RSI2_SMA5' && ev.entryBarTsMs != null && t.entryBarTsMs === ev.entryBarTsMs)
+            || (t.direction === ev.bias && now - (t.closedAtMs ?? t.openedAtMs) < COOLDOWN_MS))
         );
         if (!blocked) {
           const nt = {
@@ -701,6 +894,9 @@ async function main() {
             systemCode: ev.systemCode,
             direction: ev.bias,
             status: 'OPEN',
+            exitMode: ev.exitMode ?? 'TP_RUNNER',
+            sma5Price: ev.sma5Price ?? null,
+            entryBarTsMs: ev.entryBarTsMs ?? null,
             entryPrice: ev.entryPrice,
             initialStopLossPrice: ev.stopLossPrice,
             stopLossPrice: ev.stopLossPrice,

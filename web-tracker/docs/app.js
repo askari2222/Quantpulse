@@ -4,7 +4,7 @@
   const SYSTEM_META = {
     S1_INST: { color: '#F5C542', pill: 'pill-gold', defaultLabel: 'S1 Inst' },
     S2_VWAP: { color: '#38BDF8', pill: 'pill-sky', defaultLabel: 'S2 Inv' },
-    S3_TREND: { color: '#10B981', pill: 'pill-emerald', defaultLabel: 'S3 Trend' },
+    S3_TREND: { color: '#10B981', pill: 'pill-emerald', defaultLabel: 'S3 RSI2' },
     S4_SCORE: { color: '#C084FC', pill: 'pill-orchid', defaultLabel: 'S4 Score' }
   };
 
@@ -20,7 +20,8 @@
     TRAIL_PROFIT_SL: 'Stopped in profit on trailing stop-loss',
     BREAKEVEN_STOP: 'Stopped near breakeven after fee protection',
     INITIAL_SL_HIT: 'Initial stop-loss hit',
-    MAX_HOLD_48H: 'Closed at 48-hour max hold timer'
+    MAX_HOLD_48H: 'Closed at 48-hour max hold timer',
+    RSI2_SMA5_EXIT: 'Daily close crossed SMA(5) mean-reversion exit'
   };
 
   const REGIME_LABELS = {
@@ -163,7 +164,7 @@
   }
 
   function isTp1HitOnOpen(t, livePrice = null) {
-    if (t.status !== 'OPEN') return false;
+    if (t.status !== 'OPEN' || t.exitMode === 'RSI2_SMA5') return false;
     const isLong = t.direction === 'LONG_BIAS';
     const refBest = livePrice != null && livePrice > 0
       ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
@@ -172,7 +173,7 @@
   }
 
   function isTp2HitOnOpen(t, livePrice = null) {
-    if (t.status !== 'OPEN') return false;
+    if (t.status !== 'OPEN' || t.exitMode === 'RSI2_SMA5') return false;
     const isLong = t.direction === 'LONG_BIAS';
     const refBest = livePrice != null && livePrice > 0
       ? (isLong ? Math.max(Number(t.bestPriceSeen), livePrice) : Math.min(Number(t.bestPriceSeen), livePrice))
@@ -203,6 +204,10 @@
   function getLiveCrossState(t, livePrice) {
     if (t.status !== 'OPEN' || !Number.isFinite(livePrice) || livePrice <= 0) return 'NONE';
     const isLong = t.direction === 'LONG_BIAS';
+    if (t.exitMode === 'RSI2_SMA5') {
+      const hitSl = isLong ? livePrice <= Number(t.stopLossPrice) : livePrice >= Number(t.stopLossPrice);
+      return hitSl ? 'PENDING_SL' : 'NONE';
+    }
     if (isTp2HitOnOpen(t, livePrice)) {
       const rInfo = getRunnerTier(t, livePrice);
       const hitSl = isLong ? livePrice <= rInfo.estSl : livePrice >= rInfo.estSl;
@@ -220,6 +225,9 @@
     if (Number.isFinite(live) && live > 0 && Number(t.entryPrice) > 0) {
       const isLong = t.direction === 'LONG_BIAS';
       const entry = Number(t.entryPrice);
+      if (t.exitMode === 'RSI2_SMA5') {
+        return netReturnPct(isLong, entry, live);
+      }
       const tp1 = Number(t.target1Price);
       const tp2 = Number(t.target2Price);
       if (isTp2HitOnOpen(t, live)) {
@@ -796,6 +804,7 @@
       HIT_TP2: ['pill-emerald', 'HIT TP2'],
       HIT_TP1: ['pill-emerald', 'HIT TP1'],
       HIT_TRAIL_PROFIT: ['pill-emerald', 'TRAIL WIN'],
+      SMA5_EXIT: [Number(t.realizedPnlPct) > 0 ? 'pill-emerald' : 'pill-rose', 'SMA5 EXIT'],
       BREAKEVEN: ['pill-muted', 'BREAKEVEN'],
       HIT_SL: ['pill-rose', 'HIT SL'],
       EXPIRED: ['pill-muted', 'EXPIRED']
@@ -808,9 +817,52 @@
     const isLong = t.direction === 'LONG_BIAS';
     const sl = Number(t.stopLossPrice);
     const entry = Number(t.entryPrice);
+    const price = Number(refPrice);
+
+    if (t.exitMode === 'RSI2_SMA5') {
+      const sma5 = Number(t.sma5Price);
+      const dir = isLong ? 1 : -1;
+      const target = Number.isFinite(sma5) && sma5 > 0 && (sma5 - sl) * dir > 1e-9 ? sma5 : entry + dir * Math.abs(entry - sl);
+      const totalSpan = (target - sl) * dir;
+      if (!Number.isFinite(totalSpan) || totalSpan <= 1e-9 || !Number.isFinite(price)) return null;
+      const posOf = (p) => Math.max(0, Math.min(100, (((p - sl) * dir) / totalSpan) * 100));
+      const entryPct = posOf(entry);
+      const rawCurPct = (((price - sl) * dir) / totalSpan) * 100;
+      const curPct = Math.max(0, Math.min(100, rawCurPct));
+      const fillLeft = Math.min(entryPct, curPct);
+      const fillWidth = Math.abs(curPct - entryPct);
+      const hasValidSma = Number.isFinite(sma5) && sma5 > 0;
+      const crossed = hasValidSma && (isLong ? price > sma5 : price < sma5);
+      let stageText = 'Waiting for 1D SMA(5) cross', fillClass = 'fill-gain', markerClass = 'm-gain';
+      if (rawCurPct <= 0) {
+        stageText = 'At / Past 5% Stop Loss'; fillClass = 'fill-loss'; markerClass = 'm-loss';
+      } else if (crossed) {
+        stageText = `${isLong ? 'Above' : 'Below'} SMA(5) — exits on 1D close`; fillClass = 'fill-runner'; markerClass = 'm-tp2';
+      } else if (curPct < entryPct) {
+        stageText = 'In drawdown (5% SL active)'; fillClass = 'fill-loss'; markerClass = 'm-loss';
+      }
+      return el('div', { className: 'tp-strip' }, [
+        el('div', { className: 'tp-strip-head' }, [
+          el('span', { text: 'SL (5%) → Entry → 1D SMA(5) Exit' }),
+          el('span', { className: `mono ${crossed ? 'pos' : curPct < entryPct ? 'neg' : ''}`, text: stageText })
+        ]),
+        el('div', { className: 'tp-bar-outer' }, [
+          el('div', { className: 'tp-seg-sl', style: { width: `${entryPct.toFixed(1)}%` } }),
+          el('div', { className: 'tp-seg-tp', style: { left: `${entryPct.toFixed(1)}%`, width: `${(100 - entryPct).toFixed(1)}%` } }),
+          el('div', { className: `tp-fill ${fillClass}`, style: { left: `${fillLeft.toFixed(1)}%`, width: `${Math.max(fillWidth, 0.8).toFixed(1)}%` } }),
+          el('div', { className: 'tp-tick tp-tick-entry', style: { left: `${entryPct.toFixed(1)}%` } }),
+          el('div', { className: `tp-marker ${markerClass}`, style: { left: `${curPct.toFixed(1)}%` } })
+        ]),
+        el('div', { className: 'tp-labels mono' }, [
+          el('span', { text: `SL ${fmtPrice(sl)}` }),
+          el('span', { text: `EN ${fmtPrice(entry)}` }),
+          el('span', { text: `SMA5 ${hasValidSma ? fmtPrice(sma5) : '—'}` })
+        ])
+      ]);
+    }
+
     const tp1 = Number(t.target1Price);
     const tp2 = Number(t.target2Price);
-    const price = Number(refPrice);
 
     const dir = isLong ? 1 : -1;
     const totalSpan = (tp2 - sl) * dir;
@@ -884,12 +936,19 @@
       : [Number(t.entryPrice), Number(t.worstPriceSeen), Number(t.bestPriceSeen), Number(refPrice)].filter((v) => Number.isFinite(v) && v > 0);
 
     const initSl = Number(t.initialStopLossPrice ?? t.stopLossPrice);
-    const refs = [
-      { label: 'TP2', val: Number(t.target2Price), color: 'rgba(16,185,129,0.7)' },
-      { label: 'TP1', val: Number(t.target1Price), color: 'rgba(245,158,11,0.7)' },
-      { label: 'EN', val: Number(t.entryPrice), color: 'rgba(244,245,247,0.5)' },
-      { label: 'SL', val: initSl, color: 'rgba(244,63,94,0.75)' }
-    ].filter((r) => Number.isFinite(r.val) && r.val > 0);
+    const refs = (t.exitMode === 'RSI2_SMA5'
+      ? [
+          { label: 'SMA5', val: Number(t.sma5Price), color: 'rgba(245,158,11,0.8)' },
+          { label: 'EN', val: Number(t.entryPrice), color: 'rgba(244,245,247,0.5)' },
+          { label: 'SL', val: initSl, color: 'rgba(244,63,94,0.75)' }
+        ]
+      : [
+          { label: 'TP2', val: Number(t.target2Price), color: 'rgba(16,185,129,0.7)' },
+          { label: 'TP1', val: Number(t.target1Price), color: 'rgba(245,158,11,0.7)' },
+          { label: 'EN', val: Number(t.entryPrice), color: 'rgba(244,245,247,0.5)' },
+          { label: 'SL', val: initSl, color: 'rgba(244,63,94,0.75)' }
+        ]
+    ).filter((r) => Number.isFinite(r.val) && r.val > 0);
 
     const allVals = [...pts, ...refs.map((r) => r.val)];
     const minV = Math.min(...allVals);
@@ -964,11 +1023,14 @@
         ))
       : null;
 
+    const isRsi2 = t.exitMode === 'RSI2_SMA5';
     const exitDesc = t.exitReason
       ? (EXIT_REASON_LABELS[t.exitReason] ?? t.exitReason)
-      : (isOpen ? (runnerInfo
-          ? `Active 10% Runner Exit: Tiered Chandelier ${runnerInfo.tierLabel} trailing SL @ ${fmtPrice(runnerInfo.estSl)} (tightens 0.65× → 0.50× → 0.35×) + 15m close against EMA20 exit.`
-          : 'Active 50% TP1 / 40% TP2 / 10% Runner trailing strategy (48h max hold).')
+      : (isOpen ? (isRsi2
+          ? `5% hard SL (${fmtPrice(t.initialStopLossPrice ?? t.stopLossPrice)}) + 1D close ${t.direction === 'LONG_BIAS' ? '>' : '<'} SMA(5) (${t.sma5Price ? fmtPrice(t.sma5Price) : '—'}). No fixed TP, no opposite-signal close, no 48h timer.`
+          : runnerInfo
+            ? `Active 10% Runner Exit: Tiered Chandelier ${runnerInfo.tierLabel} trailing SL @ ${fmtPrice(runnerInfo.estSl)} (tightens 0.65× → 0.50× → 0.35×) + 15m close against EMA20 exit.`
+            : 'Active 50% TP1 / 40% TP2 / 10% Runner trailing strategy (48h max hold).')
         : 'Legacy exit recorded before v5 reason tags.');
 
     return el('div', { className: 'trade-drawer' }, [
@@ -977,7 +1039,7 @@
         el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Initial SL' }), el('span', { text: initSlText })]),
         el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: curSlLabel }), el('span', { text: curSlVal })]),
         el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Regime' }), el('span', { text: REGIME_LABELS[t.entryRegime || 'LEGACY'] })]),
-        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: 'Entry Score / R:R' }), el('span', { text: t.entryScorePct != null ? `${Math.round(t.entryScorePct)}% / ${t.entryRr ?? '—'}` : 'Pre-v5' })])
+        el('div', { className: 'detail-cell' }, [el('span', { className: 'kv-label', text: isRsi2 ? 'Exit Rule' : 'Entry Score / R:R' }), el('span', { text: isRsi2 ? '1D SMA(5) / 5% SL' : (t.entryScorePct != null ? `${Math.round(t.entryScorePct)}% / ${t.entryRr ?? '—'}` : 'Pre-v5') })])
       ]),
       el('div', { className: 'detail-note' }, [
         el('strong', { text: 'Why it triggered: ' }),
@@ -1058,7 +1120,9 @@
           ? buildTpProgressStrip(t, refPrice)
           : el('div', { className: 'closed-meta-row mono' }, [
               el('div', {}, [el('span', { className: 'kv-label', text: 'Init SL' }), el('span', { text: t.initialStopLossPrice ? fmtPrice(t.initialStopLossPrice) : 'Pre-v5' })]),
-              el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
+              t.exitMode === 'RSI2_SMA5'
+                ? el('div', {}, [el('span', { className: 'kv-label', text: 'Exit Target' }), el('span', { text: t.sma5Price ? `SMA5 ${fmtPrice(t.sma5Price)}` : 'SMA(5) Exit' })])
+                : el('div', {}, [el('span', { className: 'kv-label', text: 'TP1 / TP2' }), el('span', { text: `${fmtPrice(t.target1Price)} / ${fmtPrice(t.target2Price)}` })]),
               el('div', {}, [el('span', { className: 'kv-label', text: 'Exit' }), el('span', { text: fmtPrice(t.exitPrice) })])
             ]),
         el('div', { className: 'trade-foot mono' }, [
