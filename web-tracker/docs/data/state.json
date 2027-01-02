@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 1798849544970,
+  "updatedAtMs": 1798855154757,
   "invertS2": true,
   "systems": [
     {
@@ -27,36 +27,46 @@
       "tfs": "4H / 1D"
     }
   ],
-  "nextTradeId": 42,
+  "nextTradeId": 50,
   "assets": [
     {
       "symbol": "BTCUSDT",
       "name": "Bitcoin",
       "assetClass": "CRYPTO",
-      "price": 46475.37,
+      "price": 47183.71,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.92)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 17.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 17.3 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95
+          "scorePct": 95,
+          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.82%",
+          "blockReason": ""
         }
       ]
     },
@@ -64,30 +74,40 @@
       "symbol": "ETHUSDT",
       "name": "Ethereum",
       "assetClass": "CRYPTO",
-      "price": 1527.17,
+      "price": 1547.83,
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 16.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 16.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 16.3 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95
+          "scorePct": 95,
+          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.98%",
+          "blockReason": ""
         }
       ]
     },
@@ -95,30 +115,40 @@
       "symbol": "XRPUSDT",
       "name": "XRP",
       "assetClass": "CRYPTO",
-      "price": 0.7185,
+      "price": 0.7213,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "BEAR_TREND",
+      "adx": 24.2,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.97)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 24.2 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 24.2 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 79
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 1.70%",
+          "blockReason": ""
         }
       ]
     },
@@ -126,30 +156,40 @@
       "symbol": "ADAUSDT",
       "name": "Cardano",
       "assetClass": "CRYPTO",
-      "price": 0.12008,
+      "price": 0.12088,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 15.1,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.62)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 15.1 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 15.1 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 2.44%",
+          "blockReason": ""
         }
       ]
     },
@@ -157,30 +197,40 @@
       "symbol": "LINKUSDT",
       "name": "Chainlink",
       "assetClass": "CRYPTO",
-      "price": 7.077,
+      "price": 7.179,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 12.7,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 12.7 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 12.7 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95
+          "scorePct": 95,
+          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 2.32%",
+          "blockReason": ""
         }
       ]
     },
@@ -188,30 +238,40 @@
       "symbol": "SOLUSDT",
       "name": "Solana",
       "assetClass": "CRYPTO",
-      "price": 57.28,
+      "price": 58.15,
       "trend1d": "BEARISH",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17.9,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.74)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 17.9 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 17.9 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95
+          "scorePct": 95,
+          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 2.05%",
+          "blockReason": ""
         }
       ]
     },
@@ -219,30 +279,40 @@
       "symbol": "LTCUSDT",
       "name": "Litecoin",
       "assetClass": "CRYPTO",
-      "price": 38.51,
+      "price": 38.79,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 19.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): Vol Profile + CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "Price not aligned with VWAP • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 19.5 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 19.5 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 95,
+          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.96%",
+          "blockReason": ""
         }
       ]
     },
@@ -250,30 +320,40 @@
       "symbol": "XLMUSDT",
       "name": "Stellar",
       "assetClass": "CRYPTO",
-      "price": 0.10271,
+      "price": 0.10318,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 20.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
-          "bias": "WAIT",
-          "scorePct": 50
+          "bias": "LONG_BIAS",
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.36)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 20.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 20.3 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 74
+          "scorePct": 82,
+          "reason": "Weighted Bear score 82/100, EMA200 + VP + ATR 1.91%",
+          "blockReason": ""
         }
       ]
     },
@@ -281,30 +361,40 @@
       "symbol": "ZECUSDT",
       "name": "Zcash",
       "assetClass": "CRYPTO",
-      "price": 989.6,
+      "price": 983.5,
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BEARISH",
+      "regime": "BULL_TREND",
+      "adx": 50.7,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.89)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull pullback: EMA50/200 + ADX 50.7 + Fib + OBV (R:R 1.58)",
+          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 56
+          "scorePct": 56,
+          "reason": "Weighted Bear score 56/100, EMA200 + VP + ATR 3.67%",
+          "blockReason": "Score 56 < 72 • Price above macro EMA200 • Volume Profile POC/HVN filter blocked"
         }
       ]
     },
@@ -316,26 +406,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bull pullback: EMA50/200 + ADX 17.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 17.3 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Weighted Bear score 75/100, EMA200 + VP + ATR 1.09%",
+          "blockReason": "Price above macro EMA200"
         }
       ]
     },
@@ -347,26 +447,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BULLISH",
+      "regime": "CHOP_RANGE",
+      "adx": 12.9,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.40)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear pullback: EMA50/200 + ADX 12.9 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • ADX 12.9 < 25"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 64
+          "scorePct": 64,
+          "reason": "Weighted Bull score 64/100, EMA200 + VP + ATR 2.11%",
+          "blockReason": "Score 64 < 72"
         }
       ]
     },
@@ -378,26 +488,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 8.0 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 8.0 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 2.02%",
+          "blockReason": ""
         }
       ]
     },
@@ -409,26 +529,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "NEUTRAL",
+      "regime": "CHOP_RANGE",
+      "adx": 20.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 25
+          "scorePct": 25,
+          "reason": "Inverted raw LONG (1/4): Vol Profile (R:R 1.55)",
+          "blockReason": "Only 1/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 35
+          "scorePct": 35,
+          "reason": "Bull pullback: EMA50/200 + ADX 20.5 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • ADX 20.5 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 52
+          "scorePct": 52,
+          "reason": "Weighted Bull score 52/100, EMA200 + VP + ATR 2.73%",
+          "blockReason": "Score 52 < 72"
         }
       ]
     },
@@ -440,26 +570,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 26.4,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull pullback: EMA50/200 + ADX 26.4 + Fib + OBV (R:R 1.55)",
+          "blockReason": "OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 52
+          "scorePct": 52,
+          "reason": "Weighted Bull score 52/100, EMA200 + VP + ATR 10.14%",
+          "blockReason": "Score 52 < 72 • ATR 10.14% outside 0.35–6.5%"
         }
       ]
     },
@@ -471,26 +611,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 14.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 100
+          "scorePct": 100,
+          "reason": "Bear 4/4: EMA200 + Wick Zone + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 1.59)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30
+          "scorePct": 30,
+          "reason": "Bear pullback: EMA50/200 + ADX 14.5 + Fib + OBV (R:R 1.77)",
+          "blockReason": "ADX 14.5 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.90%",
+          "blockReason": ""
         }
       ]
     },
@@ -502,26 +652,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 18.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + CVD Flow + RSI/Div (R:R 1.81)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull pullback: EMA50/200 + ADX 18.5 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • ADX 18.5 < 25"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 5.35%",
+          "blockReason": ""
         }
       ]
     },
@@ -533,26 +693,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17.7,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 100
+          "scorePct": 100,
+          "reason": "Inverted raw LONG (4/4): VWAP + Vol Profile + CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 17.7 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 17.7 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.29%",
+          "blockReason": ""
         }
       ]
     },
@@ -564,26 +734,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 20.7,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 20.7 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 20.7 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 48
+          "scorePct": 48,
+          "reason": "Weighted Bear score 48/100, EMA200 + VP + ATR 3.10%",
+          "blockReason": "Score 48 < 72"
         }
       ]
     },
@@ -595,26 +775,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 23.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 1.94)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 23.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 23.3 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 60
+          "scorePct": 60,
+          "reason": "Weighted Bear score 60/100, EMA200 + VP + ATR 3.94%",
+          "blockReason": "Score 60 < 72"
         }
       ]
     },
@@ -626,26 +816,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 13.6,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 13.6 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 13.6 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 62
+          "scorePct": 62,
+          "reason": "Weighted Bear score 62/100, EMA200 + VP + ATR 5.89%",
+          "blockReason": "Score 62 < 72"
         }
       ]
     },
@@ -657,26 +857,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 10.6,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 10.6 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 10.6 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 62
+          "scorePct": 62,
+          "reason": "Weighted Bear score 62/100, EMA200 + VP + ATR 2.07%",
+          "blockReason": "Score 62 < 72"
         }
       ]
     },
@@ -688,26 +898,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 12.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): VWAP + RSI/Div (R:R 2.21)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bull pullback: EMA50/200 + ADX 12.8 + Fib + OBV (R:R 1.76)",
+          "blockReason": "ADX 12.8 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Weighted Bear score 75/100, EMA200 + VP + ATR 3.30%",
+          "blockReason": "Price above macro EMA200"
         }
       ]
     },
@@ -719,26 +939,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 13.6,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): VWAP + RSI/Div (R:R 2.26)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 13.6 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 13.6 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.33%",
+          "blockReason": ""
         }
       ]
     },
@@ -750,26 +980,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BEARISH",
+      "regime": "BULL_TREND",
+      "adx": 34.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 2.35)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 45
+          "scorePct": 45,
+          "reason": "Bear pullback: EMA50/200 + ADX 34.8 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 47
+          "scorePct": 47,
+          "reason": "Weighted Bear score 47/100, EMA200 + VP + ATR 2.26%",
+          "blockReason": "Score 47 < 72 • Price above macro EMA200 • Volume Profile POC/HVN filter blocked"
         }
       ]
     },
@@ -781,26 +1021,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): VWAP + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 17.0 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 17.0 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.11%",
+          "blockReason": ""
         }
       ]
     },
@@ -812,26 +1062,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 20.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
+          "blockReason": "No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 20.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 20.3 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.47%",
+          "blockReason": ""
         }
       ]
     },
@@ -843,26 +1103,36 @@
       "trend1d": "BEARISH",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 14.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 25
+          "scorePct": 25,
+          "reason": "Bull pullback: EMA50/200 + ADX 14.5 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • ADX 14.5 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Weighted Bear score 50/100, EMA200 + VP + ATR 1.49%",
+          "blockReason": "Score 50 < 72"
         }
       ]
     },
@@ -874,26 +1144,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 24,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bear pullback: EMA50/200 + ADX 24.0 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 24.0 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 48
+          "scorePct": 48,
+          "reason": "Weighted Bear score 48/100, EMA200 + VP + ATR 1.64%",
+          "blockReason": "Score 48 < 72"
         }
       ]
     },
@@ -905,26 +1185,36 @@
       "trend1d": "BEARISH",
       "trend4h": "NEUTRAL",
       "trend1h": "BULLISH",
+      "regime": "CHOP_RANGE",
+      "adx": 21.4,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 40
+          "scorePct": 40,
+          "reason": "Bear pullback: EMA50/200 + ADX 21.4 + Fib + OBV (R:R 1.56)",
+          "blockReason": "ADX 21.4 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 62
+          "scorePct": 62,
+          "reason": "Weighted Bull score 62/100, EMA200 + VP + ATR 2.07%",
+          "blockReason": "Score 62 < 72 • Price below macro EMA200"
         }
       ]
     },
@@ -936,26 +1226,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 13.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 2.32)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 13.8 + Fib + OBV (R:R 2.05)",
+          "blockReason": "ADX 13.8 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 72
+          "scorePct": 72,
+          "reason": "Weighted Bear score 72/100, EMA200 + VP + ATR 2.76%",
+          "blockReason": ""
         }
       ]
     },
@@ -967,26 +1267,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BULLISH",
+      "regime": "BULL_TREND",
+      "adx": 36.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "LONG_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull pullback: EMA50/200 + ADX 36.8 + Fib + OBV (R:R 1.55)",
+          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 67
+          "scorePct": 67,
+          "reason": "Weighted Bull score 67/100, EMA200 + VP + ATR 2.22%",
+          "blockReason": "Score 67 < 72"
         }
       ]
     },
@@ -998,26 +1308,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 17.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "SHORT_BIAS",
-          "scorePct": 100
+          "scorePct": 100,
+          "reason": "Bear 4/4: EMA200 + Wick Zone + CRT Sweep + SMC Trigger (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 100
+          "scorePct": 100,
+          "reason": "Inverted raw LONG (4/4): VWAP + Vol Profile + CVD Flow + RSI/Div (R:R 1.55)",
+          "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 17.8 + Fib + OBV (R:R 1.69)",
+          "blockReason": "ADX 17.8 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Weighted Bear score 75/100, EMA200 + VP + ATR 4.73%",
+          "blockReason": ""
         }
       ]
     },
@@ -1029,26 +1349,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 12.3,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.53)",
+          "blockReason": "No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30
+          "scorePct": 30,
+          "reason": "Bear pullback: EMA50/200 + ADX 12.3 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 12.3 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Weighted Bear score 75/100, EMA200 + VP + ATR 2.42%",
+          "blockReason": ""
         }
       ]
     },
@@ -1060,26 +1390,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 16.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 80
+          "scorePct": 80,
+          "reason": "Bear pullback: EMA50/200 + ADX 16.5 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 16.5 < 25"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.48%",
+          "blockReason": ""
         }
       ]
     },
@@ -1091,26 +1431,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "NEUTRAL",
+      "regime": "CHOP_RANGE",
+      "adx": 21.8,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bull 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw SHORT (2/4): VWAP + Vol Profile (R:R 2.26)",
+          "blockReason": "Only 2/4 factors (need 3+) • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65
+          "scorePct": 65,
+          "reason": "Bull pullback: EMA50/200 + ADX 21.8 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 21.8 < 25 • Outside Fib 0.618 golden zone"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 64
+          "scorePct": 64,
+          "reason": "Weighted Bull score 64/100, EMA200 + VP + ATR 1.18%",
+          "blockReason": "Score 64 < 72"
         }
       ]
     },
@@ -1122,26 +1472,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 10.7,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.81)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30
+          "scorePct": 30,
+          "reason": "Bear pullback: EMA50/200 + ADX 10.7 + Fib + OBV (R:R 1.91)",
+          "blockReason": "ADX 10.7 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.22%",
+          "blockReason": ""
         }
       ]
     },
@@ -1153,26 +1513,36 @@
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 12.6,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Bear 3/4: EMA200 + Wick Zone + SMC Trigger (R:R 1.55)",
+          "blockReason": "No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "SHORT_BIAS",
-          "scorePct": 75
+          "scorePct": 75,
+          "reason": "Inverted raw LONG (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.55)",
+          "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55
+          "scorePct": 55,
+          "reason": "Bear pullback: EMA50/200 + ADX 12.6 + Fib + OBV (R:R 1.55)",
+          "blockReason": "ADX 12.6 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 62
+          "scorePct": 62,
+          "reason": "Weighted Bear score 62/100, EMA200 + VP + ATR 1.72%",
+          "blockReason": "Score 62 < 72"
         }
       ]
     },
@@ -1184,26 +1554,36 @@
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
+      "regime": "CHOP_RANGE",
+      "adx": 22.4,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bear 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div) • 4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 35
+          "scorePct": 35,
+          "reason": "Bull pullback: EMA50/200 + ADX 22.4 + Fib + OBV (R:R 1.55)",
+          "blockReason": "EMA50/200 trend not aligned • ADX 22.4 < 25 • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 80
+          "scorePct": 80,
+          "reason": "Weighted Bear score 80/100, EMA200 + VP + ATR 3.89%",
+          "blockReason": ""
         }
       ]
     },
@@ -1215,26 +1595,36 @@
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BEARISH",
+      "regime": "BULL_TREND",
+      "adx": 39.5,
       "systems": [
         {
           "code": "S1_INST",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull 2/4: EMA200 + SMC Trigger (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
         },
         {
           "code": "S2_VWAP",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 1.55)",
+          "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50
+          "scorePct": 50,
+          "reason": "Bull pullback: EMA50/200 + ADX 39.5 + Fib + OBV (R:R 1.98)",
+          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
         },
         {
           "code": "S4_SCORE",
           "bias": "WAIT",
-          "scorePct": 57
+          "scorePct": 57,
+          "reason": "Weighted Bull score 57/100, EMA200 + VP + ATR 4.82%",
+          "blockReason": "Score 57 < 72"
         }
       ]
     }
@@ -1436,9 +1826,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        389.99,
+        389.99
+      ]
     },
     {
       "id": 11,
@@ -1456,9 +1851,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        339.09,
+        339.09
+      ]
     },
     {
       "id": 12,
@@ -1476,9 +1876,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        8.88,
+        8.88
+      ]
     },
     {
       "id": 13,
@@ -1496,9 +1901,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        43.89,
+        43.89
+      ]
     },
     {
       "id": 14,
@@ -1516,9 +1926,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        43.89,
+        43.89
+      ]
     },
     {
       "id": 15,
@@ -1536,9 +1951,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        111.16,
+        111.16
+      ]
     },
     {
       "id": 16,
@@ -1556,9 +1976,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        286.24,
+        286.24
+      ]
     },
     {
       "id": 17,
@@ -1576,9 +2001,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        155.54,
+        155.54
+      ]
     },
     {
       "id": 18,
@@ -1596,9 +2026,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        134.24,
+        134.24
+      ]
     },
     {
       "id": 19,
@@ -1616,9 +2051,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        172.29,
+        172.29
+      ]
     },
     {
       "id": 20,
@@ -1636,9 +2076,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        81.63,
+        81.63
+      ]
     },
     {
       "id": 21,
@@ -1656,9 +2101,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        134.85,
+        134.85
+      ]
     },
     {
       "id": 22,
@@ -1676,9 +2126,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        210.54,
+        210.54
+      ]
     },
     {
       "id": 23,
@@ -1696,9 +2151,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        3.56,
+        3.56
+      ]
     },
     {
       "id": 24,
@@ -1716,9 +2176,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        3.56,
+        3.56
+      ]
     },
     {
       "id": 25,
@@ -1736,9 +2201,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        158.28,
+        158.28
+      ]
     },
     {
       "id": 26,
@@ -1756,9 +2226,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        171.56,
+        171.56
+      ]
     },
     {
       "id": 27,
@@ -1776,9 +2251,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        55.52,
+        55.52
+      ]
     },
     {
       "id": 28,
@@ -1796,9 +2276,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        55.52,
+        55.52
+      ]
     },
     {
       "id": 29,
@@ -1816,9 +2301,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        88.25,
+        88.25
+      ]
     },
     {
       "id": 30,
@@ -1836,9 +2326,14 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        680.03,
+        680.03
+      ]
     },
     {
       "id": 31,
@@ -1891,14 +2386,25 @@
       "stopLossPrice": 1496.6478553518568,
       "target1Price": 1614.4733333333334,
       "target2Price": 1646.7353616203577,
-      "bestPriceSeen": 1539.53,
+      "bestPriceSeen": 1553.2,
       "worstPriceSeen": 1527.17,
-      "unrealizedPnlPct": -1.1028424259351817,
+      "unrealizedPnlPct": 0.23912557728657147,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        1539.53,
+        1530.97,
+        1535.08,
+        1542.64,
+        1547.55,
+        1549.02,
+        1547.83,
+        1547.83
+      ]
     },
     {
       "id": 34,
@@ -1912,13 +2418,24 @@
       "target1Price": 1453.807321175584,
       "target2Price": 1401.2676147993293,
       "bestPriceSeen": 1527.17,
-      "worstPriceSeen": 1539.53,
-      "unrealizedPnlPct": 0.5028424259351815,
+      "worstPriceSeen": 1553.2,
+      "unrealizedPnlPct": -0.8391255772865716,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        1539.53,
+        1530.97,
+        1535.08,
+        1542.64,
+        1547.55,
+        1549.02,
+        1547.83,
+        1547.83
+      ]
     },
     {
       "id": 35,
@@ -1932,13 +2449,24 @@
       "target1Price": 0.7573375,
       "target2Price": 0.7669065056271949,
       "bestPriceSeen": 0.7246,
-      "worstPriceSeen": 0.7185,
-      "unrealizedPnlPct": -1.1418437758763447,
+      "worstPriceSeen": 0.7169,
+      "unrealizedPnlPct": -0.7554236820314615,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        0.7246,
+        0.7182,
+        0.7184,
+        0.7199,
+        0.7206,
+        0.7219,
+        0.7213,
+        0.7213
+      ]
     },
     {
       "id": 36,
@@ -1951,14 +2479,25 @@
       "stopLossPrice": 0.7469882874228406,
       "target1Price": 0.6898981544945971,
       "target2Price": 0.6686292814428985,
-      "bestPriceSeen": 0.7185,
+      "bestPriceSeen": 0.7169,
       "worstPriceSeen": 0.7246,
-      "unrealizedPnlPct": 0.5418437758763447,
+      "unrealizedPnlPct": 0.1554236820314614,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        0.7246,
+        0.7182,
+        0.7184,
+        0.7199,
+        0.7206,
+        0.7219,
+        0.7213,
+        0.7213
+      ]
     },
     {
       "id": 37,
@@ -1972,13 +2511,24 @@
       "target1Price": 0.1128377134991382,
       "target2Price": 0.1077185701599003,
       "bestPriceSeen": 0.12008,
-      "worstPriceSeen": 0.12119,
-      "unrealizedPnlPct": 0.6159171548807656,
+      "worstPriceSeen": 0.12131,
+      "unrealizedPnlPct": -0.0442033171053679,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        0.12119,
+        0.12014,
+        0.12029,
+        0.12049,
+        0.12077,
+        0.12116,
+        0.12088,
+        0.12088
+      ]
     },
     {
       "id": 38,
@@ -1992,13 +2542,24 @@
       "target1Price": 6.6724590229673595,
       "target2Price": 6.38651455317316,
       "bestPriceSeen": 7.077,
-      "worstPriceSeen": 7.139,
-      "unrealizedPnlPct": 0.5684689732455563,
+      "worstPriceSeen": 7.203,
+      "unrealizedPnlPct": -0.860302563384228,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        7.139,
+        7.092,
+        7.092,
+        7.162,
+        7.188,
+        7.192,
+        7.179,
+        7.179
+      ]
     },
     {
       "id": 39,
@@ -2012,13 +2573,24 @@
       "target1Price": 54.51754852336629,
       "target2Price": 52.46282019897788,
       "bestPriceSeen": 57.28,
-      "worstPriceSeen": 57.87,
-      "unrealizedPnlPct": 0.7195265249697536,
+      "worstPriceSeen": 58.31,
+      "unrealizedPnlPct": -0.7838430965958203,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        57.87,
+        57.44,
+        57.53,
+        57.86,
+        58.1,
+        58.2,
+        58.15,
+        58.15
+      ]
     },
     {
       "id": 40,
@@ -2031,14 +2603,25 @@
       "stopLossPrice": 40.283498627351,
       "target1Price": 36.755577127605946,
       "target2Price": 35.44125343162249,
-      "bestPriceSeen": 38.51,
+      "bestPriceSeen": 38.46,
       "worstPriceSeen": 38.9,
-      "unrealizedPnlPct": 0.702570694087405,
+      "unrealizedPnlPct": -0.017223650385605582,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
-      "exitPrice": null
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        38.9,
+        38.54,
+        38.63,
+        38.52,
+        38.69,
+        38.81,
+        38.79,
+        38.79
+      ]
     },
     {
       "id": 41,
@@ -2051,14 +2634,432 @@
       "stopLossPrice": 0.10709210838273202,
       "target1Price": 0.09793223200676536,
       "target2Price": 0.09451972904316994,
-      "bestPriceSeen": 0.10271,
+      "bestPriceSeen": 0.10242,
       "worstPriceSeen": 0.1035,
-      "unrealizedPnlPct": 0.4632850241545885,
+      "unrealizedPnlPct": 0.00917874396135343,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798849544970,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null,
+      "runnerTrailTier": null,
+      "sparkline": [
+        0.1035,
+        0.10296,
+        0.10318,
+        0.10262,
+        0.10315,
+        0.10317,
+        0.10318,
+        0.10318
+      ]
+    },
+    {
+      "id": 42,
+      "symbol": "BTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 47183.71,
+      "initialStopLossPrice": 45865.54482080891,
+      "stopLossPrice": 45865.54482080891,
+      "target1Price": 49712.98125,
+      "target2Price": 50479.122947977725,
+      "entryRr": 1.92,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 17.3,
+      "triggerReason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.92)",
+      "triggerFactors": [
+        {
+          "name": "VWAP",
+          "pass": true
+        },
+        {
+          "name": "Vol Profile",
+          "pass": true
+        },
+        {
+          "name": "CVD Flow",
+          "pass": true
+        },
+        {
+          "name": "RSI/Div",
+          "pass": false
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        47183.71
+      ],
+      "bestPriceSeen": 47183.71,
+      "worstPriceSeen": 47183.71,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 43,
+      "symbol": "BTCUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S4_SCORE",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 47183.71,
+      "initialStopLossPrice": 48736.26866800576,
+      "stopLossPrice": 48736.26866800576,
+      "target1Price": 44777.24406459107,
+      "target2Price": 43302.3133299856,
+      "entryRr": 1.55,
+      "entryScorePct": 95,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 17.3,
+      "triggerReason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.82%",
+      "triggerFactors": [
+        {
+          "name": "Score 95",
+          "pass": true
+        },
+        {
+          "name": "EMA200",
+          "pass": true
+        },
+        {
+          "name": "Vol Profile",
+          "pass": true
+        },
+        {
+          "name": "ATR 1.8%",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        47183.71
+      ],
+      "bestPriceSeen": 47183.71,
+      "worstPriceSeen": 47183.71,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 44,
+      "symbol": "ETHUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 1547.83,
+      "initialStopLossPrice": 1592.8171342632545,
+      "stopLossPrice": 1592.8171342632545,
+      "target1Price": 1478.0999418919555,
+      "target2Price": 1435.3621643418635,
+      "entryRr": 1.55,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 16.3,
+      "triggerReason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+      "triggerFactors": [
+        {
+          "name": "EMA200",
+          "pass": true
+        },
+        {
+          "name": "Wick Zone",
+          "pass": false
+        },
+        {
+          "name": "CRT Sweep",
+          "pass": true
+        },
+        {
+          "name": "SMC Trigger",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        1547.83
+      ],
+      "bestPriceSeen": 1547.83,
+      "worstPriceSeen": 1547.83,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 45,
+      "symbol": "ADAUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.12088,
+      "initialStopLossPrice": 0.11640574774676417,
+      "stopLossPrice": 0.11640574774676417,
+      "target1Price": 0.1281425,
+      "target2Price": 0.1320656306330896,
+      "entryRr": 1.62,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 15.1,
+      "triggerReason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.62)",
+      "triggerFactors": [
+        {
+          "name": "VWAP",
+          "pass": true
+        },
+        {
+          "name": "Vol Profile",
+          "pass": true
+        },
+        {
+          "name": "CVD Flow",
+          "pass": true
+        },
+        {
+          "name": "RSI/Div",
+          "pass": false
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        0.12088
+      ],
+      "bestPriceSeen": 0.12088,
+      "worstPriceSeen": 0.12088,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 46,
+      "symbol": "LINKUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 7.179,
+      "initialStopLossPrice": 7.415787696890118,
+      "stopLossPrice": 7.415787696890118,
+      "target1Price": 6.8119790698203175,
+      "target2Price": 6.587030757774706,
+      "entryRr": 1.55,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 12.7,
+      "triggerReason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+      "triggerFactors": [
+        {
+          "name": "EMA200",
+          "pass": true
+        },
+        {
+          "name": "Wick Zone",
+          "pass": false
+        },
+        {
+          "name": "CRT Sweep",
+          "pass": true
+        },
+        {
+          "name": "SMC Trigger",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        7.179
+      ],
+      "bestPriceSeen": 7.179,
+      "worstPriceSeen": 7.179,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 47,
+      "symbol": "SOLUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S1_INST",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "entryPrice": 58.15,
+      "initialStopLossPrice": 59.998020588175486,
+      "stopLossPrice": 59.998020588175486,
+      "target1Price": 55.285568088328,
+      "target2Price": 53.52994852956128,
+      "entryRr": 1.55,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 17.9,
+      "triggerReason": "Bear 3/4: EMA200 + CRT Sweep + SMC Trigger (R:R 1.55)",
+      "triggerFactors": [
+        {
+          "name": "EMA200",
+          "pass": true
+        },
+        {
+          "name": "Wick Zone",
+          "pass": false
+        },
+        {
+          "name": "CRT Sweep",
+          "pass": true
+        },
+        {
+          "name": "SMC Trigger",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        58.15
+      ],
+      "bestPriceSeen": 58.15,
+      "worstPriceSeen": 58.15,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 48,
+      "symbol": "SOLUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 58.15,
+      "initialStopLossPrice": 56.30197941182451,
+      "stopLossPrice": 56.30197941182451,
+      "target1Price": 61.363749999999996,
+      "target2Price": 62.770051470438716,
+      "entryRr": 1.74,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 17.9,
+      "triggerReason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.74)",
+      "triggerFactors": [
+        {
+          "name": "VWAP",
+          "pass": true
+        },
+        {
+          "name": "Vol Profile",
+          "pass": true
+        },
+        {
+          "name": "CVD Flow",
+          "pass": true
+        },
+        {
+          "name": "RSI/Div",
+          "pass": false
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        58.15
+      ],
+      "bestPriceSeen": 58.15,
+      "worstPriceSeen": 58.15,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 49,
+      "symbol": "XLMUSDT",
+      "assetClass": "CRYPTO",
+      "systemCode": "S2_VWAP",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "entryPrice": 0.10318,
+      "initialStopLossPrice": 0.10048765189472894,
+      "stopLossPrice": 0.10048765189472894,
+      "target1Price": 0.10952833333333332,
+      "target2Price": 0.10991087026317763,
+      "entryRr": 2.36,
+      "entryScorePct": 75,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 20.3,
+      "triggerReason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.36)",
+      "triggerFactors": [
+        {
+          "name": "VWAP",
+          "pass": true
+        },
+        {
+          "name": "Vol Profile",
+          "pass": true
+        },
+        {
+          "name": "CVD Flow",
+          "pass": true
+        },
+        {
+          "name": "RSI/Div",
+          "pass": false
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        0.10318
+      ],
+      "bestPriceSeen": 0.10318,
+      "worstPriceSeen": 0.10318,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798855154757,
       "closedAtMs": null,
       "exitPrice": null
     }
-  ]
+  ],
+  "btcBenchmark": {
+    "symbol": "BTCUSDT",
+    "startPrice": 49083.68,
+    "startAtMs": 1798831632961,
+    "history": [
+      {
+        "t": 1798831632961,
+        "p": 49083.68
+      },
+      {
+        "t": 1798855154757,
+        "p": 47183.71
+      }
+    ]
+  }
 }
