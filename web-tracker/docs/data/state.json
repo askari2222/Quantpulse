@@ -1,5 +1,5 @@
 {
-  "updatedAtMs": 1798855154757,
+  "updatedAtMs": 1798856062635,
   "invertS2": true,
   "systems": [
     {
@@ -16,9 +16,9 @@
     },
     {
       "code": "S3_TREND",
-      "label": "S3 Trend",
-      "fullName": "Trend Pullback + Volatility Filter",
-      "tfs": "4H / 1D"
+      "label": "S3 RSI2",
+      "fullName": "RSI(2) Mean Reversion Both Ways",
+      "tfs": "1D"
     },
     {
       "code": "S4_SCORE",
@@ -27,13 +27,13 @@
       "tfs": "4H / 1D"
     }
   ],
-  "nextTradeId": 50,
+  "nextTradeId": 53,
   "assets": [
     {
       "symbol": "BTCUSDT",
       "name": "Bitcoin",
       "assetClass": "CRYPTO",
-      "price": 47183.71,
+      "price": 47235.73,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -45,27 +45,27 @@
           "bias": "WAIT",
           "scorePct": 50,
           "reason": "Bull 2/4: Wick Zone + SMC Trigger (R:R 1.55)",
-          "blockReason": "Only 2/4 factors (need 3+) • No active CRT sweep or wick rejection"
+          "blockReason": "Only 2/4 factors (need 3+)"
         },
         {
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.92)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.88)",
           "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 17.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 17.3 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 16.7 (below EMA200 66350.66) • Exit: 5% SL or 1D close < SMA(5) 48777.85",
+          "blockReason": "1D Close 47381.41 < EMA200 66350.66 • RSI(2) 16.7 (need RSI(2) > 90) • SMA(5) 48777.85"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95,
-          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.82%",
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 1.82%",
           "blockReason": ""
         }
       ]
@@ -74,7 +74,7 @@
       "symbol": "ETHUSDT",
       "name": "Ethereum",
       "assetClass": "CRYPTO",
-      "price": 1547.83,
+      "price": 1548.26,
       "trend1d": "NEUTRAL",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -98,15 +98,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 16.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 16.3 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 23.9 (below EMA200 1994.23) • Exit: 5% SL or 1D close < SMA(5) 1571.98",
+          "blockReason": "1D Close 1551.31 < EMA200 1994.23 • RSI(2) 23.9 (need RSI(2) > 90) • SMA(5) 1571.98"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95,
-          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.98%",
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 1.98%",
           "blockReason": ""
         }
       ]
@@ -115,7 +115,7 @@
       "symbol": "XRPUSDT",
       "name": "XRP",
       "assetClass": "CRYPTO",
-      "price": 0.7213,
+      "price": 0.7229,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -133,21 +133,21 @@
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.97)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.17)",
           "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 24.2 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 24.2 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 7.8 (below EMA200 1.1153) • Exit: 5% SL or 1D close < SMA(5) 0.75014",
+          "blockReason": "1D Close 0.7305 < EMA200 1.1153 • RSI(2) 7.8 (need RSI(2) > 90) • SMA(5) 0.75014"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 87,
-          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 1.70%",
+          "scorePct": 79,
+          "reason": "Weighted Bear score 79/100, EMA200 + VP + ATR 1.70%",
           "blockReason": ""
         }
       ]
@@ -156,7 +156,7 @@
       "symbol": "ADAUSDT",
       "name": "Cardano",
       "assetClass": "CRYPTO",
-      "price": 0.12088,
+      "price": 0.12118,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -174,15 +174,15 @@
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.62)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.71)",
           "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 15.1 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 15.1 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 22.9 (below EMA200 0.181635) • Exit: 5% SL or 1D close < SMA(5) 0.124028",
+          "blockReason": "1D Close 0.12263 < EMA200 0.181635 • RSI(2) 22.9 (need RSI(2) > 90) • SMA(5) 0.124028"
         },
         {
           "code": "S4_SCORE",
@@ -197,7 +197,7 @@
       "symbol": "LINKUSDT",
       "name": "Chainlink",
       "assetClass": "CRYPTO",
-      "price": 7.179,
+      "price": 7.21,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -221,15 +221,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 12.7 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 12.7 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 14.1 (below EMA200 9.63) • Exit: 5% SL or 1D close < SMA(5) 7.456",
+          "blockReason": "1D Close 7.221 < EMA200 9.63 • RSI(2) 14.1 (need RSI(2) > 90) • SMA(5) 7.456"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95,
-          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 2.32%",
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 2.32%",
           "blockReason": ""
         }
       ]
@@ -238,7 +238,7 @@
       "symbol": "SOLUSDT",
       "name": "Solana",
       "assetClass": "CRYPTO",
-      "price": 58.15,
+      "price": 58.1,
       "trend1d": "BEARISH",
       "trend4h": "NEUTRAL",
       "trend1h": "BEARISH",
@@ -262,15 +262,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 17.9 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 17.9 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 15.7 (below EMA200 81.49) • Exit: 5% SL or 1D close < SMA(5) 59.668",
+          "blockReason": "1D Close 58.66 < EMA200 81.49 • RSI(2) 15.7 (need RSI(2) > 90) • SMA(5) 59.668"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95,
-          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 2.05%",
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 2.05%",
           "blockReason": ""
         }
       ]
@@ -279,7 +279,7 @@
       "symbol": "LTCUSDT",
       "name": "Litecoin",
       "assetClass": "CRYPTO",
-      "price": 38.79,
+      "price": 38.87,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -303,15 +303,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 19.5 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 19.5 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 16.1 (below EMA200 49.0318) • Exit: 5% SL or 1D close < SMA(5) 39.744",
+          "blockReason": "1D Close 39.23 < EMA200 49.0318 • RSI(2) 16.1 (need RSI(2) > 90) • SMA(5) 39.744"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
-          "scorePct": 95,
-          "reason": "Weighted Bear score 95/100, EMA200 + VP + ATR 1.96%",
+          "scorePct": 87,
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 1.96%",
           "blockReason": ""
         }
       ]
@@ -320,7 +320,7 @@
       "symbol": "XLMUSDT",
       "name": "Stellar",
       "assetClass": "CRYPTO",
-      "price": 0.10318,
+      "price": 0.10342,
       "trend1d": "BEARISH",
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
@@ -338,15 +338,15 @@
           "code": "S2_VWAP",
           "bias": "LONG_BIAS",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.36)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 2.37)",
           "blockReason": ""
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 20.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 20.3 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 0.6 (below EMA200 0.156953) • Exit: 5% SL or 1D close < SMA(5) 0.108226",
+          "blockReason": "1D Close 0.10454 < EMA200 0.156953 • RSI(2) 0.6 (need RSI(2) > 90) • SMA(5) 0.108226"
         },
         {
           "code": "S4_SCORE",
@@ -361,7 +361,7 @@
       "symbol": "ZECUSDT",
       "name": "Zcash",
       "assetClass": "CRYPTO",
-      "price": 983.5,
+      "price": 983.6,
       "trend1d": "BULLISH",
       "trend4h": "BULLISH",
       "trend1h": "BEARISH",
@@ -379,15 +379,15 @@
           "code": "S2_VWAP",
           "bias": "WAIT",
           "scorePct": 75,
-          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.89)",
+          "reason": "Inverted raw SHORT (3/4): VWAP + Vol Profile + CVD Flow (R:R 1.86)",
           "blockReason": "4H trend strongly opposes"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bull pullback: EMA50/200 + ADX 50.7 + Fib + OBV (R:R 1.58)",
-          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 75.4 (above EMA200 843.9215) • Exit: 5% SL or 1D close > SMA(5) 932.94",
+          "blockReason": "1D Close 994.9 > EMA200 843.9215 • RSI(2) 75.4 (need RSI(2) < 10) • SMA(5) 932.94"
         },
         {
           "code": "S4_SCORE",
@@ -425,10 +425,10 @@
         },
         {
           "code": "S3_TREND",
-          "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bull pullback: EMA50/200 + ADX 17.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 17.3 < 25 • OBV trend not confirming"
+          "bias": "LONG_BIAS",
+          "scorePct": 100,
+          "reason": "1D RSI(2) 6.1 (above EMA200 317.7359) • Exit: 5% SL or 1D close > SMA(5) 342.028",
+          "blockReason": ""
         },
         {
           "code": "S4_SCORE",
@@ -467,9 +467,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bear pullback: EMA50/200 + ADX 12.9 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • ADX 12.9 < 25"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 75.2 (above EMA200 380.7748) • Exit: 5% SL or 1D close > SMA(5) 388.224",
+          "blockReason": "1D Close 389.99 > EMA200 380.7748 • RSI(2) 75.2 (need RSI(2) < 10) • SMA(5) 388.224"
         },
         {
           "code": "S4_SCORE",
@@ -489,7 +489,7 @@
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
-      "adx": 8,
+      "adx": 7.8,
       "systems": [
         {
           "code": "S1_INST",
@@ -508,9 +508,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 8.0 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 8.0 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 3.6 (below EMA200 382.414) • Exit: 5% SL or 1D close < SMA(5) 343.84",
+          "blockReason": "1D Close 339.09 < EMA200 382.414 • RSI(2) 3.6 (need RSI(2) > 90) • SMA(5) 343.84"
         },
         {
           "code": "S4_SCORE",
@@ -549,9 +549,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 35,
-          "reason": "Bull pullback: EMA50/200 + ADX 20.5 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • ADX 20.5 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "Insufficient 1D history for EMA(200) + RSI(2)",
+          "blockReason": "Need 205+ closed 1D bars"
         },
         {
           "code": "S4_SCORE",
@@ -590,9 +590,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 75,
-          "reason": "Bull pullback: EMA50/200 + ADX 26.4 + Fib + OBV (R:R 1.55)",
-          "blockReason": "OBV trend not confirming"
+          "scorePct": 57,
+          "reason": "1D RSI(2) 21.4 (above EMA200 7.7797) • Exit: 5% SL or 1D close > SMA(5) 9.018",
+          "blockReason": "1D Close 8.88 > EMA200 7.7797 • RSI(2) 21.4 (need RSI(2) < 10) • SMA(5) 9.018"
         },
         {
           "code": "S4_SCORE",
@@ -631,15 +631,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30,
-          "reason": "Bear pullback: EMA50/200 + ADX 14.5 + Fib + OBV (R:R 1.77)",
-          "blockReason": "ADX 14.5 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 31.1 (below EMA200 75.4343) • Exit: 5% SL or 1D close < SMA(5) 45.298",
+          "blockReason": "1D Close 43.89 < EMA200 75.4343 • RSI(2) 31.1 (need RSI(2) > 90) • SMA(5) 45.298"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
           "scorePct": 87,
-          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.90%",
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.91%",
           "blockReason": ""
         }
       ]
@@ -672,9 +672,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bull pullback: EMA50/200 + ADX 18.5 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • ADX 18.5 < 25"
+          "scorePct": 0,
+          "reason": "Insufficient 1D history for EMA(200) + RSI(2)",
+          "blockReason": "Need 205+ closed 1D bars"
         },
         {
           "code": "S4_SCORE",
@@ -713,9 +713,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 17.7 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 17.7 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 8.2 (below EMA200 395.8485) • Exit: 5% SL or 1D close < SMA(5) 295.384",
+          "blockReason": "1D Close 286.24 < EMA200 395.8485 • RSI(2) 8.2 (need RSI(2) > 90) • SMA(5) 295.384"
         },
         {
           "code": "S4_SCORE",
@@ -754,9 +754,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 20.7 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 20.7 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 8.7 (below EMA200 31.7061) • Exit: 5% SL or 1D close < SMA(5) 26.494",
+          "blockReason": "1D Close 25.65 < EMA200 31.7061 • RSI(2) 8.7 (need RSI(2) > 90) • SMA(5) 26.494"
         },
         {
           "code": "S4_SCORE",
@@ -795,9 +795,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 23.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 23.3 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 18.7 (below EMA200 206.7705) • Exit: 5% SL or 1D close < SMA(5) 210.194",
+          "blockReason": "1D Close 205.54 < EMA200 206.7705 • RSI(2) 18.7 (need RSI(2) > 90) • SMA(5) 210.194"
         },
         {
           "code": "S4_SCORE",
@@ -836,9 +836,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 13.6 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 13.6 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 8.4 (below EMA200 22.9742) • Exit: 5% SL or 1D close < SMA(5) 11.402",
+          "blockReason": "1D Close 10.71 < EMA200 22.9742 • RSI(2) 8.4 (need RSI(2) > 90) • SMA(5) 11.402"
         },
         {
           "code": "S4_SCORE",
@@ -877,9 +877,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 10.6 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 10.6 < 25 • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 23.3 (below EMA200 1496.93) • Exit: 5% SL or 1D close < SMA(5) 1368.78",
+          "blockReason": "1D Close 1354.29 < EMA200 1496.93 • RSI(2) 23.3 (need RSI(2) > 90) • SMA(5) 1368.78"
         },
         {
           "code": "S4_SCORE",
@@ -917,10 +917,10 @@
         },
         {
           "code": "S3_TREND",
-          "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bull pullback: EMA50/200 + ADX 12.8 + Fib + OBV (R:R 1.76)",
-          "blockReason": "ADX 12.8 < 25 • Outside Fib 0.618 golden zone"
+          "bias": "LONG_BIAS",
+          "scorePct": 100,
+          "reason": "1D RSI(2) 7.5 (above EMA200 447.7764) • Exit: 5% SL or 1D close > SMA(5) 476.32",
+          "blockReason": ""
         },
         {
           "code": "S4_SCORE",
@@ -959,9 +959,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 13.6 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 13.6 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 6.6 (below EMA200 181.1044) • Exit: 5% SL or 1D close < SMA(5) 159.128",
+          "blockReason": "1D Close 155.54 < EMA200 181.1044 • RSI(2) 6.6 (need RSI(2) > 90) • SMA(5) 159.128"
         },
         {
           "code": "S4_SCORE",
@@ -1000,9 +1000,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 45,
-          "reason": "Bear pullback: EMA50/200 + ADX 34.8 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • Outside Fib 0.618 golden zone"
+          "scorePct": 80,
+          "reason": "1D RSI(2) 10.0 (above EMA200 356.2908) • Exit: 5% SL or 1D close > SMA(5) 396.204",
+          "blockReason": "1D Close 386.85 > EMA200 356.2908 • RSI(2) 10.0 (need RSI(2) < 10) • SMA(5) 396.204"
         },
         {
           "code": "S4_SCORE",
@@ -1041,9 +1041,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 17.0 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 17.0 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 9.0 (below EMA200 164.3) • Exit: 5% SL or 1D close < SMA(5) 138.264",
+          "blockReason": "1D Close 134.24 < EMA200 164.3 • RSI(2) 9.0 (need RSI(2) > 90) • SMA(5) 138.264"
         },
         {
           "code": "S4_SCORE",
@@ -1082,9 +1082,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 20.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 20.3 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 10.8 (below EMA200 246.7776) • Exit: 5% SL or 1D close < SMA(5) 178.866",
+          "blockReason": "1D Close 172.29 < EMA200 246.7776 • RSI(2) 10.8 (need RSI(2) > 90) • SMA(5) 178.866"
         },
         {
           "code": "S4_SCORE",
@@ -1123,9 +1123,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 25,
-          "reason": "Bull pullback: EMA50/200 + ADX 14.5 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • ADX 14.5 < 25 • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 11.6 (below EMA200 469.3619) • Exit: 5% SL or 1D close < SMA(5) 462.336",
+          "blockReason": "1D Close 457.31 < EMA200 469.3619 • RSI(2) 11.6 (need RSI(2) > 90) • SMA(5) 462.336"
         },
         {
           "code": "S4_SCORE",
@@ -1164,9 +1164,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 65,
-          "reason": "Bear pullback: EMA50/200 + ADX 24.0 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 24.0 < 25 • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 16.9 (below EMA200 74.6069) • Exit: 5% SL or 1D close < SMA(5) 63.568",
+          "blockReason": "1D Close 62.34 < EMA200 74.6069 • RSI(2) 16.9 (need RSI(2) > 90) • SMA(5) 63.568"
         },
         {
           "code": "S4_SCORE",
@@ -1204,10 +1204,10 @@
         },
         {
           "code": "S3_TREND",
-          "bias": "WAIT",
-          "scorePct": 40,
-          "reason": "Bear pullback: EMA50/200 + ADX 21.4 + Fib + OBV (R:R 1.56)",
-          "blockReason": "ADX 21.4 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "bias": "SHORT_BIAS",
+          "scorePct": 100,
+          "reason": "1D RSI(2) 91.9 (below EMA200 115.2305) • Exit: 5% SL or 1D close < SMA(5) 80.556",
+          "blockReason": ""
         },
         {
           "code": "S4_SCORE",
@@ -1227,7 +1227,7 @@
       "trend4h": "BEARISH",
       "trend1h": "BEARISH",
       "regime": "CHOP_RANGE",
-      "adx": 13.8,
+      "adx": 13.9,
       "systems": [
         {
           "code": "S1_INST",
@@ -1240,21 +1240,21 @@
           "code": "S2_VWAP",
           "bias": "WAIT",
           "scorePct": 50,
-          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 2.32)",
+          "reason": "Inverted raw LONG (2/4): Vol Profile + RSI/Div (R:R 2.33)",
           "blockReason": "Only 2/4 factors (need 3+) • Price not aligned with VWAP • No orderflow/divergence edge (CVD or RSI div)"
         },
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 13.8 + Fib + OBV (R:R 2.05)",
-          "blockReason": "ADX 13.8 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 6.8 (below EMA200 186.275) • Exit: 5% SL or 1D close < SMA(5) 139.062",
+          "blockReason": "1D Close 134.85 < EMA200 186.275 • RSI(2) 6.8 (need RSI(2) > 90) • SMA(5) 139.062"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
           "scorePct": 72,
-          "reason": "Weighted Bear score 72/100, EMA200 + VP + ATR 2.76%",
+          "reason": "Weighted Bear score 72/100, EMA200 + VP + ATR 2.75%",
           "blockReason": ""
         }
       ]
@@ -1287,9 +1287,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bull pullback: EMA50/200 + ADX 36.8 + Fib + OBV (R:R 1.55)",
-          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 52.1 (above EMA200 168.4846) • Exit: 5% SL or 1D close > SMA(5) 209.394",
+          "blockReason": "1D Close 210.54 > EMA200 168.4846 • RSI(2) 52.1 (need RSI(2) < 10) • SMA(5) 209.394"
         },
         {
           "code": "S4_SCORE",
@@ -1328,9 +1328,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 17.8 + Fib + OBV (R:R 1.69)",
-          "blockReason": "ADX 17.8 < 25 • Outside Fib 0.618 golden zone"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 1.0 (below EMA200 6.5637) • Exit: 5% SL or 1D close < SMA(5) 3.69",
+          "blockReason": "1D Close 3.56 < EMA200 6.5637 • RSI(2) 1.0 (need RSI(2) > 90) • SMA(5) 3.69"
         },
         {
           "code": "S4_SCORE",
@@ -1369,9 +1369,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30,
-          "reason": "Bear pullback: EMA50/200 + ADX 12.3 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 12.3 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 3.7 (below EMA200 170.2724) • Exit: 5% SL or 1D close < SMA(5) 162.202",
+          "blockReason": "1D Close 158.28 < EMA200 170.2724 • RSI(2) 3.7 (need RSI(2) > 90) • SMA(5) 162.202"
         },
         {
           "code": "S4_SCORE",
@@ -1410,9 +1410,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 80,
-          "reason": "Bear pullback: EMA50/200 + ADX 16.5 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 16.5 < 25"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 4.6 (below EMA200 216.016) • Exit: 5% SL or 1D close < SMA(5) 179.732",
+          "blockReason": "1D Close 171.56 < EMA200 216.016 • RSI(2) 4.6 (need RSI(2) > 90) • SMA(5) 179.732"
         },
         {
           "code": "S4_SCORE",
@@ -1452,8 +1452,8 @@
           "code": "S3_TREND",
           "bias": "WAIT",
           "scorePct": 65,
-          "reason": "Bull pullback: EMA50/200 + ADX 21.8 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 21.8 < 25 • Outside Fib 0.618 golden zone"
+          "reason": "1D RSI(2) 17.4 (above EMA200 194.5007) • Exit: 5% SL or 1D close > SMA(5) 209.51",
+          "blockReason": "1D Close 207.66 > EMA200 194.5007 • RSI(2) 17.4 (need RSI(2) < 10) • SMA(5) 209.51"
         },
         {
           "code": "S4_SCORE",
@@ -1492,15 +1492,15 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 30,
-          "reason": "Bear pullback: EMA50/200 + ADX 10.7 + Fib + OBV (R:R 1.91)",
-          "blockReason": "ADX 10.7 < 25 • Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 10.8 (below EMA200 76.8658) • Exit: 5% SL or 1D close < SMA(5) 57.02",
+          "blockReason": "1D Close 55.52 < EMA200 76.8658 • RSI(2) 10.8 (need RSI(2) > 90) • SMA(5) 57.02"
         },
         {
           "code": "S4_SCORE",
           "bias": "SHORT_BIAS",
           "scorePct": 87,
-          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.22%",
+          "reason": "Weighted Bear score 87/100, EMA200 + VP + ATR 3.21%",
           "blockReason": ""
         }
       ]
@@ -1533,9 +1533,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 55,
-          "reason": "Bear pullback: EMA50/200 + ADX 12.6 + Fib + OBV (R:R 1.55)",
-          "blockReason": "ADX 12.6 < 25 • OBV trend not confirming"
+          "scorePct": 42,
+          "reason": "1D RSI(2) 71.0 (below EMA200 91.5557) • Exit: 5% SL or 1D close < SMA(5) 88.228",
+          "blockReason": "1D Close 88.25 < EMA200 91.5557 • RSI(2) 71.0 (need RSI(2) > 90) • SMA(5) 88.228"
         },
         {
           "code": "S4_SCORE",
@@ -1574,9 +1574,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 35,
-          "reason": "Bull pullback: EMA50/200 + ADX 22.4 + Fib + OBV (R:R 1.55)",
-          "blockReason": "EMA50/200 trend not aligned • ADX 22.4 < 25 • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "1D RSI(2) 0.5 (below EMA200 757.0664) • Exit: 5% SL or 1D close < SMA(5) 719.41",
+          "blockReason": "1D Close 680.03 < EMA200 757.0664 • RSI(2) 0.5 (need RSI(2) > 90) • SMA(5) 719.41"
         },
         {
           "code": "S4_SCORE",
@@ -1615,9 +1615,9 @@
         {
           "code": "S3_TREND",
           "bias": "WAIT",
-          "scorePct": 50,
-          "reason": "Bull pullback: EMA50/200 + ADX 39.5 + Fib + OBV (R:R 1.98)",
-          "blockReason": "Outside Fib 0.618 golden zone • OBV trend not confirming"
+          "scorePct": 0,
+          "reason": "Insufficient 1D history for EMA(200) + RSI(2)",
+          "blockReason": "Need 205+ closed 1D bars"
         },
         {
           "code": "S4_SCORE",
@@ -1826,7 +1826,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1851,7 +1851,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1876,7 +1876,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1901,7 +1901,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1926,7 +1926,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1951,7 +1951,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -1976,7 +1976,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2001,7 +2001,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2026,7 +2026,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2051,7 +2051,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2076,7 +2076,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2101,7 +2101,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2126,7 +2126,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2151,7 +2151,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2176,7 +2176,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2201,7 +2201,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2226,7 +2226,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2251,7 +2251,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2276,7 +2276,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2301,7 +2301,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2326,7 +2326,7 @@
       "unrealizedPnlPct": -0.30000000000000004,
       "realizedPnlPct": null,
       "openedAtMs": 1798831632961,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2388,10 +2388,10 @@
       "target2Price": 1646.7353616203577,
       "bestPriceSeen": 1553.2,
       "worstPriceSeen": 1527.17,
-      "unrealizedPnlPct": 0.23912557728657147,
+      "unrealizedPnlPct": 0.26705617948335003,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2402,8 +2402,9 @@
         1542.64,
         1547.55,
         1549.02,
-        1547.83,
-        1547.83
+        1548.94,
+        1548.26,
+        1548.26
       ]
     },
     {
@@ -2419,10 +2420,10 @@
       "target2Price": 1401.2676147993293,
       "bestPriceSeen": 1527.17,
       "worstPriceSeen": 1553.2,
-      "unrealizedPnlPct": -0.8391255772865716,
+      "unrealizedPnlPct": -0.8670561794833501,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2433,8 +2434,9 @@
         1542.64,
         1547.55,
         1549.02,
-        1547.83,
-        1547.83
+        1548.94,
+        1548.26,
+        1548.26
       ]
     },
     {
@@ -2448,12 +2450,12 @@
       "stopLossPrice": 0.7076773977491221,
       "target1Price": 0.7573375,
       "target2Price": 0.7669065056271949,
-      "bestPriceSeen": 0.7246,
+      "bestPriceSeen": 0.7251,
       "worstPriceSeen": 0.7169,
-      "unrealizedPnlPct": -0.7554236820314615,
+      "unrealizedPnlPct": -0.5346121998343962,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2464,8 +2466,9 @@
         0.7199,
         0.7206,
         0.7219,
-        0.7213,
-        0.7213
+        0.7219,
+        0.7229,
+        0.7229
       ]
     },
     {
@@ -2480,11 +2483,11 @@
       "target1Price": 0.6898981544945971,
       "target2Price": 0.6686292814428985,
       "bestPriceSeen": 0.7169,
-      "worstPriceSeen": 0.7246,
-      "unrealizedPnlPct": 0.1554236820314614,
+      "worstPriceSeen": 0.7251,
+      "unrealizedPnlPct": -0.06538780016560386,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2495,8 +2498,9 @@
         0.7199,
         0.7206,
         0.7219,
-        0.7213,
-        0.7213
+        0.7219,
+        0.7229,
+        0.7229
       ]
     },
     {
@@ -2511,11 +2515,11 @@
       "target1Price": 0.1128377134991382,
       "target2Price": 0.1077185701599003,
       "bestPriceSeen": 0.12008,
-      "worstPriceSeen": 0.12131,
-      "unrealizedPnlPct": -0.0442033171053679,
+      "worstPriceSeen": 0.12149,
+      "unrealizedPnlPct": -0.29174849410016507,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2527,7 +2531,8 @@
         0.12077,
         0.12116,
         0.12088,
-        0.12088
+        0.12118,
+        0.12118
       ]
     },
     {
@@ -2542,11 +2547,11 @@
       "target1Price": 6.6724590229673595,
       "target2Price": 6.38651455317316,
       "bestPriceSeen": 7.077,
-      "worstPriceSeen": 7.203,
-      "unrealizedPnlPct": -0.860302563384228,
+      "worstPriceSeen": 7.216,
+      "unrealizedPnlPct": -1.294537050007,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2558,7 +2563,8 @@
         7.188,
         7.192,
         7.179,
-        7.179
+        7.21,
+        7.21
       ]
     },
     {
@@ -2574,10 +2580,10 @@
       "target2Price": 52.46282019897788,
       "bestPriceSeen": 57.28,
       "worstPriceSeen": 58.31,
-      "unrealizedPnlPct": -0.7838430965958203,
+      "unrealizedPnlPct": -0.6974425436322862,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2589,7 +2595,8 @@
         58.1,
         58.2,
         58.15,
-        58.15
+        58.1,
+        58.1
       ]
     },
     {
@@ -2605,10 +2612,10 @@
       "target2Price": 35.44125343162249,
       "bestPriceSeen": 38.46,
       "worstPriceSeen": 38.9,
-      "unrealizedPnlPct": -0.017223650385605582,
+      "unrealizedPnlPct": -0.22287917737788915,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2620,7 +2627,8 @@
         38.69,
         38.81,
         38.79,
-        38.79
+        38.87,
+        38.87
       ]
     },
     {
@@ -2635,11 +2643,11 @@
       "target1Price": 0.09793223200676536,
       "target2Price": 0.09451972904316994,
       "bestPriceSeen": 0.10242,
-      "worstPriceSeen": 0.1035,
-      "unrealizedPnlPct": 0.00917874396135343,
+      "worstPriceSeen": 0.1036,
+      "unrealizedPnlPct": -0.22270531400966503,
       "realizedPnlPct": null,
       "openedAtMs": 1798849120588,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null,
       "runnerTrailTier": null,
@@ -2650,8 +2658,9 @@
         0.10262,
         0.10315,
         0.10317,
-        0.10318,
-        0.10318
+        0.10316,
+        0.10342,
+        0.10342
       ]
     },
     {
@@ -2692,14 +2701,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        47183.71
+        47183.71,
+        47235.73,
+        47235.73
       ],
-      "bestPriceSeen": 47183.71,
+      "bestPriceSeen": 47335.75,
       "worstPriceSeen": 47183.71,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "unrealizedPnlPct": -0.18975008535784055,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2741,14 +2752,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        47183.71
+        47183.71,
+        47235.73,
+        47235.73
       ],
       "bestPriceSeen": 47183.71,
-      "worstPriceSeen": 47183.71,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "worstPriceSeen": 47335.75,
+      "unrealizedPnlPct": -0.41024991464215954,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2790,14 +2803,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        1547.83
+        1547.83,
+        1548.26,
+        1548.26
       ],
-      "bestPriceSeen": 1547.83,
-      "worstPriceSeen": 1547.83,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "bestPriceSeen": 1547.63,
+      "worstPriceSeen": 1551.73,
+      "unrealizedPnlPct": -0.3277808286439767,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2839,14 +2854,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        0.12088
+        0.12088,
+        0.12118,
+        0.12118
       ],
-      "bestPriceSeen": 0.12088,
+      "bestPriceSeen": 0.12149,
       "worstPriceSeen": 0.12088,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "unrealizedPnlPct": -0.05181998676373703,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2888,14 +2905,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        7.179
+        7.179,
+        7.21,
+        7.21
       ],
       "bestPriceSeen": 7.179,
-      "worstPriceSeen": 7.179,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "worstPriceSeen": 7.216,
+      "unrealizedPnlPct": -0.73181501601894,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2937,14 +2956,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        58.15
+        58.15,
+        58.1,
+        58.1
       ],
-      "bestPriceSeen": 58.15,
-      "worstPriceSeen": 58.15,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "bestPriceSeen": 58.07,
+      "worstPriceSeen": 58.28,
+      "unrealizedPnlPct": -0.2140154772141064,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -2986,14 +3007,16 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        58.15
+        58.15,
+        58.1,
+        58.1
       ],
-      "bestPriceSeen": 58.15,
-      "worstPriceSeen": 58.15,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "bestPriceSeen": 58.28,
+      "worstPriceSeen": 58.07,
+      "unrealizedPnlPct": -0.3859845227858937,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     },
@@ -3035,14 +3058,160 @@
       "runnerTrailTier": null,
       "exitReason": null,
       "sparkline": [
-        0.10318
+        0.10318,
+        0.10342,
+        0.10342
       ],
-      "bestPriceSeen": 0.10318,
+      "bestPriceSeen": 0.1036,
       "worstPriceSeen": 0.10318,
-      "unrealizedPnlPct": -0.30000000000000004,
+      "unrealizedPnlPct": -0.06739678232215154,
       "realizedPnlPct": null,
       "openedAtMs": 1798855154757,
-      "lastCheckedAtMs": 1798855154757,
+      "lastCheckedAtMs": 1798856062635,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 50,
+      "symbol": "AAPL",
+      "assetClass": "US_STOCK",
+      "systemCode": "S3_TREND",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "exitMode": "RSI2_SMA5",
+      "sma5Price": 342.028,
+      "entryBarTsMs": 1798727400000,
+      "entryPrice": 337.33,
+      "initialStopLossPrice": 320.46349999999995,
+      "stopLossPrice": 320.46349999999995,
+      "target1Price": 0,
+      "target2Price": 0,
+      "entryRr": 0,
+      "entryScorePct": 100,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 17.3,
+      "triggerReason": "1D RSI(2) 6.1 (above EMA200 317.7359) • Exit: 5% SL or 1D close > SMA(5) 342.028",
+      "triggerFactors": [
+        {
+          "name": "1D > EMA200",
+          "pass": true
+        },
+        {
+          "name": "RSI(2) 6.1",
+          "pass": true
+        },
+        {
+          "name": "SMA(5) 342.028",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        337.33
+      ],
+      "bestPriceSeen": 337.33,
+      "worstPriceSeen": 337.33,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798856062635,
+      "lastCheckedAtMs": 1798856062635,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 51,
+      "symbol": "AMD",
+      "assetClass": "US_STOCK",
+      "systemCode": "S3_TREND",
+      "direction": "LONG_BIAS",
+      "status": "OPEN",
+      "exitMode": "RSI2_SMA5",
+      "sma5Price": 476.32,
+      "entryBarTsMs": 1798727400000,
+      "entryPrice": 466.37,
+      "initialStopLossPrice": 443.0515,
+      "stopLossPrice": 443.0515,
+      "target1Price": 0,
+      "target2Price": 0,
+      "entryRr": 0,
+      "entryScorePct": 100,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 12.8,
+      "triggerReason": "1D RSI(2) 7.5 (above EMA200 447.7764) • Exit: 5% SL or 1D close > SMA(5) 476.32",
+      "triggerFactors": [
+        {
+          "name": "1D > EMA200",
+          "pass": true
+        },
+        {
+          "name": "RSI(2) 7.5",
+          "pass": true
+        },
+        {
+          "name": "SMA(5) 476.32",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        466.37
+      ],
+      "bestPriceSeen": 466.37,
+      "worstPriceSeen": 466.37,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798856062635,
+      "lastCheckedAtMs": 1798856062635,
+      "closedAtMs": null,
+      "exitPrice": null
+    },
+    {
+      "id": 52,
+      "symbol": "NOW",
+      "assetClass": "US_STOCK",
+      "systemCode": "S3_TREND",
+      "direction": "SHORT_BIAS",
+      "status": "OPEN",
+      "exitMode": "RSI2_SMA5",
+      "sma5Price": 80.556,
+      "entryBarTsMs": 1798727400000,
+      "entryPrice": 81.63,
+      "initialStopLossPrice": 85.7115,
+      "stopLossPrice": 85.7115,
+      "target1Price": 0,
+      "target2Price": 0,
+      "entryRr": 0,
+      "entryScorePct": 100,
+      "entryRegime": "CHOP_RANGE",
+      "entryAdx": 21.4,
+      "triggerReason": "1D RSI(2) 91.9 (below EMA200 115.2305) • Exit: 5% SL or 1D close < SMA(5) 80.556",
+      "triggerFactors": [
+        {
+          "name": "1D < EMA200",
+          "pass": true
+        },
+        {
+          "name": "RSI(2) 91.9",
+          "pass": true
+        },
+        {
+          "name": "SMA(5) 80.556",
+          "pass": true
+        }
+      ],
+      "runnerTrailTier": null,
+      "exitReason": null,
+      "sparkline": [
+        81.63
+      ],
+      "bestPriceSeen": 81.63,
+      "worstPriceSeen": 81.63,
+      "unrealizedPnlPct": -0.30000000000000004,
+      "realizedPnlPct": null,
+      "openedAtMs": 1798856062635,
+      "lastCheckedAtMs": 1798856062635,
       "closedAtMs": null,
       "exitPrice": null
     }
@@ -3059,6 +3228,10 @@
       {
         "t": 1798855154757,
         "p": 47183.71
+      },
+      {
+        "t": 1798856062635,
+        "p": 47235.73
       }
     ]
   }
