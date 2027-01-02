@@ -47,7 +47,7 @@ const MIN_RR = 1.5;
 const MAX_HOLD_MS = 48 * 3600_000;
 const COOLDOWN_MS = 4 * 3600_000;
 
-const CRYPTO_PAIRS = [
+const DEFAULT_CRYPTO_PAIRS = [
   { symbol: 'BTCUSDT', name: 'Bitcoin', assetClass: 'CRYPTO' },
   { symbol: 'ETHUSDT', name: 'Ethereum', assetClass: 'CRYPTO' },
   { symbol: 'XRPUSDT', name: 'XRP', assetClass: 'CRYPTO' },
@@ -59,7 +59,7 @@ const CRYPTO_PAIRS = [
   { symbol: 'ZECUSDT', name: 'Zcash', assetClass: 'CRYPTO' }
 ];
 
-const STOCK_PAIRS = [
+const DEFAULT_STOCK_PAIRS = [
   { symbol: 'AAPL', name: 'Apple Inc.', assetClass: 'US_STOCK' },
   { symbol: 'TSLA', name: 'Tesla Inc.', assetClass: 'US_STOCK' },
   { symbol: 'TSM', name: 'TSMC (ADR)', assetClass: 'US_STOCK' },
@@ -101,6 +101,53 @@ const SYSTEMS = [
 
 const TF_MS = { '15m': 15 * 60_000, '1H': 3600_000, '4H': 4 * 3600_000, '1D': 86_400_000 };
 const STATE_PATH = path.resolve(process.cwd(), 'docs/data/state.json');
+const WATCHLIST_PATH = path.resolve(process.cwd(), 'docs/data/watchlist.json');
+
+function normalizeCryptoSymbol(raw) {
+  const cleaned = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!cleaned || cleaned.length < 2 || cleaned.length > 20) return null;
+  if (/(USDT|USDC|BUSD|USD)$/.test(cleaned)) return cleaned;
+  return `${cleaned}USDT`;
+}
+
+function normalizeStockSymbol(raw) {
+  const cleaned = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+  if (!cleaned || !/^[A-Z][A-Z0-9.\-]{0,9}$/.test(cleaned)) return null;
+  return cleaned;
+}
+
+function loadWatchlist() {
+  try {
+    if (!fs.existsSync(WATCHLIST_PATH)) {
+      return { cryptoPairs: DEFAULT_CRYPTO_PAIRS, stockPairs: DEFAULT_STOCK_PAIRS };
+    }
+    const raw = JSON.parse(fs.readFileSync(WATCHLIST_PATH, 'utf8'));
+    const parseList = (arr, assetClass, normalize) => {
+      if (!Array.isArray(arr)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const item of arr) {
+        const symRaw = typeof item === 'string' ? item : item?.symbol;
+        const symbol = normalize(symRaw);
+        if (!symbol || seen.has(symbol)) continue;
+        seen.add(symbol);
+        const nameRaw = typeof item === 'object' && item?.name ? String(item.name).trim() : '';
+        const name = nameRaw ? nameRaw.slice(0, 60) : (assetClass === 'CRYPTO' ? symbol.replace(/(USDT|USDC|BUSD|USD)$/, '') : symbol);
+        out.push({ symbol, name, assetClass });
+      }
+      return out;
+    };
+    const cryptoPairs = parseList(raw?.crypto, 'CRYPTO', normalizeCryptoSymbol);
+    const stockPairs = parseList(raw?.stocks, 'US_STOCK', normalizeStockSymbol);
+    return {
+      cryptoPairs: cryptoPairs.length ? cryptoPairs : DEFAULT_CRYPTO_PAIRS,
+      stockPairs: stockPairs.length ? stockPairs : DEFAULT_STOCK_PAIRS
+    };
+  } catch (err) {
+    console.warn(`Failed to load ${WATCHLIST_PATH}, using defaults:`, err?.message || err);
+    return { cryptoPairs: DEFAULT_CRYPTO_PAIRS, stockPairs: DEFAULT_STOCK_PAIRS };
+  }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -834,12 +881,14 @@ async function main() {
   const assetsOut = [];
   const alerts = [];
 
-  const allPairs = [...CRYPTO_PAIRS, ...STOCK_PAIRS];
+  const { cryptoPairs, stockPairs } = loadWatchlist();
+  const allPairs = [...cryptoPairs, ...stockPairs];
+  console.log(`Loaded watchlist: ${cryptoPairs.length} crypto, ${stockPairs.length} US stocks`);
   const openSymbols = new Set(trades.filter((t) => t.status === 'OPEN').map((t) => t.symbol));
   const macroStatus = evaluateMacroStatus(now);
   const [marketNews, upcomingEarnings] = await Promise.all([
     fetchMarketNews(allPairs, openSymbols, now).catch(() => []),
-    fetchUpcomingEarnings(STOCK_PAIRS.map((p) => p.symbol), openSymbols, now).catch(() => [])
+    fetchUpcomingEarnings(stockPairs.map((p) => p.symbol), openSymbols, now).catch(() => [])
   ]);
   const earningsBySymbol = new Map(upcomingEarnings.map((e) => [e.symbol, e]));
 

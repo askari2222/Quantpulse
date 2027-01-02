@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>QuantPulse • 24/7 Cloud Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="shell">
@@ -27,9 +27,14 @@
           <p class="subtitle" id="lastScanText">Waiting for first cloud scan…</p>
         </div>
       </div>
-      <button type="button" class="btn-refresh" id="refreshBtn" aria-label="Refresh dashboard data">
-        Refresh
-      </button>
+      <div class="topbar-actions">
+        <button type="button" class="btn-icon" id="settingsBtn" aria-label="Manage tracked crypto and US stock watchlist" title="Settings &amp; Watchlist">
+          <span aria-hidden="true">⚙</span> Settings
+        </button>
+        <button type="button" class="btn-refresh" id="refreshBtn" aria-label="Refresh dashboard data">
+          Refresh
+        </button>
+      </div>
     </header>
 
     <div id="bannerError" class="banner banner-error hidden" role="alert"></div>
@@ -297,6 +302,81 @@
     </footer>
   </div>
 
-  <script src="./app.js?v=9"></script>
+  <!-- ===== WATCHLIST SETTINGS MODAL ===== -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h2 id="settingsHeading">Tracker Settings &amp; Watchlist</h2>
+          <p class="panel-sub">Add or remove Crypto pairs &amp; US Stocks scanned 24/7 by the cloud tracker</p>
+        </div>
+        <button type="button" class="btn-close" id="settingsCloseBtn" aria-label="Close settings">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-notice">
+          Removing a symbol stops future scans on it without deleting its historical trades from the performance log.
+        </div>
+
+        <section class="settings-section" aria-labelledby="cryptoWatchlistHeading">
+          <div class="settings-sec-head">
+            <h3 id="cryptoWatchlistHeading">Crypto Pairs <span id="cryptoCountBadge" class="pill pill-emerald">0</span></h3>
+            <span class="settings-hint">Spot / USDT (e.g. DOGE → DOGEUSDT)</span>
+          </div>
+          <form id="addCryptoForm" class="settings-add-row" autocomplete="off">
+            <input type="text" id="cryptoSymbolInput" class="settings-input mono" placeholder="Symbol (e.g. DOGE)" maxlength="20" aria-label="Crypto symbol" />
+            <input type="text" id="cryptoNameInput" class="settings-input" placeholder="Name (optional)" maxlength="40" aria-label="Crypto name" />
+            <button type="submit" class="btn-add">+ Add</button>
+          </form>
+          <div id="cryptoWatchlistChips" class="watchlist-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="stockWatchlistHeading">
+          <div class="settings-sec-head">
+            <h3 id="stockWatchlistHeading">US Stocks <span id="stockCountBadge" class="pill pill-sky">0</span></h3>
+            <span class="settings-hint">Ticker (e.g. GOOGL, BRK.B)</span>
+          </div>
+          <form id="addStockForm" class="settings-add-row" autocomplete="off">
+            <input type="text" id="stockSymbolInput" class="settings-input mono" placeholder="Ticker (e.g. GOOGL)" maxlength="10" aria-label="US stock ticker" />
+            <input type="text" id="stockNameInput" class="settings-input" placeholder="Name (optional)" maxlength="40" aria-label="US stock name" />
+            <button type="submit" class="btn-add">+ Add</button>
+          </form>
+          <div id="stockWatchlistChips" class="watchlist-grid" aria-live="polite"></div>
+        </section>
+
+        <div id="settingsStatus" class="settings-status hidden" role="status" aria-live="polite"></div>
+
+        <section class="settings-section settings-save-box" aria-labelledby="saveWatchlistHeading">
+          <div class="settings-sec-head">
+            <h3 id="saveWatchlistHeading">Save to Cloud Tracker</h3>
+            <span id="watchlistDirtyBadge" class="pill pill-amber hidden">UNSAVED CHANGES</span>
+          </div>
+          <p class="settings-copy">
+            <strong>Direct Save (1 click):</strong> Paste a GitHub Fine-Grained Token scoped only to <code>Quantpulse</code> with <strong>Contents: Read and write</strong>. It stays only in this browser and is never uploaded anywhere except GitHub.
+          </p>
+          <div class="settings-token-row">
+            <input type="password" id="ghTokenInput" class="settings-input mono" placeholder="github_pat_... (stored locally in this browser)" autocomplete="off" aria-label="GitHub Personal Access Token" />
+            <button type="button" class="btn-save" id="saveToGithubBtn">Save to GitHub</button>
+            <button type="button" class="btn-ghost hidden" id="clearTokenBtn">Clear Token</button>
+          </div>
+          <div class="settings-fallback-row">
+            <button type="button" class="btn-ghost" id="copyWatchlistBtn">Copy watchlist.json</button>
+            <button type="button" class="btn-ghost" id="resetWatchlistBtn">Reset Draft</button>
+            <a
+              class="btn-ghost btn-link"
+              href="https://github.com/askari2222/Quantpulse/edit/main/web-tracker/docs/data/watchlist.json"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Open on GitHub ↗</a>
+          </div>
+          <p class="settings-footnote">
+            After saving, GitHub Actions automatically runs a fresh scan with the updated watchlist and redeploys this page (~1–2 min).
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

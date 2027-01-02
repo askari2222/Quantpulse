@@ -99,7 +99,11 @@
     wsKey: '',
     pollTimer: null,
     uiDirty: false,
-    renderTimer: null
+    renderTimer: null,
+    watchlistSaved: { crypto: [], stocks: [] },
+    watchlistDraft: { crypto: [], stocks: [] },
+    watchlistLoaded: false,
+    settingsOpen: false
   };
 
   const $ = (id) => document.getElementById(id);
@@ -2325,6 +2329,362 @@
   $('searchInput').addEventListener('input', (e) => {
     ui.search = e.target.value;
     renderScanner(getLivePriceMap());
+  });
+
+  // ===== WATCHLIST SETTINGS MODAL =====
+  const GH_OWNER = 'askari2222';
+  const GH_REPO = 'Quantpulse';
+  const GH_BRANCH = 'main';
+  const GH_WATCHLIST_PATH = 'web-tracker/docs/data/watchlist.json';
+  const GH_TOKEN_STORAGE_KEY = 'qp_gh_token';
+
+  function cloneWatchlist(wl) {
+    return {
+      crypto: (Array.isArray(wl?.crypto) ? wl.crypto : []).map((x) => ({ symbol: x.symbol, name: x.name })),
+      stocks: (Array.isArray(wl?.stocks) ? wl.stocks : []).map((x) => ({ symbol: x.symbol, name: x.name }))
+    };
+  }
+
+  function serializeWatchlist(wl) {
+    return JSON.stringify({
+      crypto: wl.crypto.map((x) => ({ symbol: x.symbol, name: x.name })),
+      stocks: wl.stocks.map((x) => ({ symbol: x.symbol, name: x.name }))
+    }, null, 2) + '\n';
+  }
+
+  function normalizeCryptoSymbol(raw) {
+    const cleaned = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cleaned || cleaned.length < 2 || cleaned.length > 20) return null;
+    if (/(USDT|USDC|BUSD|USD)$/.test(cleaned)) return cleaned;
+    return `${cleaned}USDT`;
+  }
+
+  function normalizeStockSymbol(raw) {
+    const cleaned = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+    if (!cleaned || !/^[A-Z][A-Z0-9.\-]{0,9}$/.test(cleaned)) return null;
+    return cleaned;
+  }
+
+  function isWatchlistDirty() {
+    return serializeWatchlist(ui.watchlistDraft) !== serializeWatchlist(ui.watchlistSaved);
+  }
+
+  function showSettingsStatus(message, kind = 'info') {
+    const box = $('settingsStatus');
+    if (!box) return;
+    box.className = `settings-status is-${kind}`;
+    box.textContent = message;
+  }
+
+  function clearSettingsStatus() {
+    const box = $('settingsStatus');
+    if (!box) return;
+    box.className = 'settings-status hidden';
+    box.textContent = '';
+  }
+
+  function buildWatchlistFallbackFromState() {
+    const assets = Array.isArray(ui.state?.assets) ? ui.state.assets : [];
+    const crypto = [];
+    const stocks = [];
+    for (const a of assets) {
+      if (a.assetClass === 'CRYPTO') crypto.push({ symbol: a.symbol, name: a.name || a.symbol });
+      else stocks.push({ symbol: a.symbol, name: a.name || a.symbol });
+    }
+    return { crypto, stocks };
+  }
+
+  async function loadWatchlist() {
+    try {
+      const res = await fetch(`./data/watchlist.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const parsed = {
+        crypto: Array.isArray(json?.crypto)
+          ? json.crypto.map((x) => ({
+              symbol: normalizeCryptoSymbol(typeof x === 'string' ? x : x?.symbol),
+              name: (typeof x === 'object' && x?.name ? String(x.name).trim() : '')
+            })).filter((x) => x.symbol).map((x) => ({ symbol: x.symbol, name: x.name || x.symbol.replace(/(USDT|USDC|BUSD|USD)$/, '') }))
+          : [],
+        stocks: Array.isArray(json?.stocks)
+          ? json.stocks.map((x) => ({
+              symbol: normalizeStockSymbol(typeof x === 'string' ? x : x?.symbol),
+              name: (typeof x === 'object' && x?.name ? String(x.name).trim() : '')
+            })).filter((x) => x.symbol).map((x) => ({ symbol: x.symbol, name: x.name || x.symbol }))
+          : []
+      };
+      if (!parsed.crypto.length && !parsed.stocks.length) throw new Error('Empty watchlist');
+      ui.watchlistSaved = cloneWatchlist(parsed);
+      ui.watchlistDraft = cloneWatchlist(parsed);
+      ui.watchlistLoaded = true;
+    } catch {
+      const fb = buildWatchlistFallbackFromState();
+      ui.watchlistSaved = cloneWatchlist(fb);
+      ui.watchlistDraft = cloneWatchlist(fb);
+      ui.watchlistLoaded = fb.crypto.length > 0 || fb.stocks.length > 0;
+    }
+  }
+
+  function renderWatchlistGroup(containerId, countId, list, savedList, kind) {
+    const root = $(containerId);
+    const badge = $(countId);
+    if (!root || !badge) return;
+    badge.textContent = String(list.length);
+    const savedSyms = new Set(savedList.map((x) => x.symbol));
+    root.textContent = '';
+
+    if (!list.length) {
+      root.appendChild(el('span', { className: 'settings-hint', text: 'None added yet.' }));
+      return;
+    }
+
+    for (const item of list) {
+      const isNew = !savedSyms.has(item.symbol);
+      root.appendChild(el('span', {
+        className: `watchlist-chip${isNew ? ' is-new' : ''}`,
+        title: item.name && item.name !== item.symbol ? `${item.symbol} — ${item.name}` : item.symbol
+      }, [
+        el('span', { className: 'watchlist-chip-sym mono', text: item.symbol }),
+        item.name && item.name !== item.symbol && el('span', { className: 'watchlist-chip-name', text: item.name }),
+        el('button', {
+          type: 'button',
+          className: 'watchlist-chip-del',
+          'aria-label': `Remove ${item.symbol}`,
+          text: '×',
+          onClick: () => {
+            if (list.length <= 1) {
+              showSettingsStatus(`Keep at least 1 ${kind === 'crypto' ? 'crypto pair' : 'US stock'} in the watchlist.`, 'err');
+              return;
+            }
+            ui.watchlistDraft[kind] = ui.watchlistDraft[kind].filter((x) => x.symbol !== item.symbol);
+            clearSettingsStatus();
+            renderSettingsModal();
+          }
+        })
+      ]));
+    }
+  }
+
+  function renderSettingsModal() {
+    renderWatchlistGroup('cryptoWatchlistChips', 'cryptoCountBadge', ui.watchlistDraft.crypto, ui.watchlistSaved.crypto, 'crypto');
+    renderWatchlistGroup('stockWatchlistChips', 'stockCountBadge', ui.watchlistDraft.stocks, ui.watchlistSaved.stocks, 'stocks');
+    const dirtyBadge = $('watchlistDirtyBadge');
+    if (dirtyBadge) dirtyBadge.classList.toggle('hidden', !isWatchlistDirty());
+    const clearBtn = $('clearTokenBtn');
+    const tokenInput = $('ghTokenInput');
+    let savedToken = '';
+    try { savedToken = localStorage.getItem(GH_TOKEN_STORAGE_KEY) || ''; } catch {}
+    if (clearBtn) clearBtn.classList.toggle('hidden', !savedToken && !(tokenInput?.value || '').trim());
+  }
+
+  async function openSettingsModal() {
+    const modal = $('settingsModal');
+    if (!modal) return;
+    ui.settingsOpen = true;
+    modal.classList.remove('hidden');
+    clearSettingsStatus();
+
+    const tokenInput = $('ghTokenInput');
+    if (tokenInput) {
+      try { tokenInput.value = localStorage.getItem(GH_TOKEN_STORAGE_KEY) || ''; } catch {}
+    }
+
+    if (!ui.watchlistLoaded || !isWatchlistDirty()) {
+      await loadWatchlist();
+    }
+    renderSettingsModal();
+    $('cryptoSymbolInput')?.focus();
+  }
+
+  function closeSettingsModal() {
+    const modal = $('settingsModal');
+    if (!modal) return;
+    ui.settingsOpen = false;
+    modal.classList.add('hidden');
+    $('settingsBtn')?.focus();
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  async function saveWatchlistToGitHub() {
+    const tokenInput = $('ghTokenInput');
+    const saveBtn = $('saveToGithubBtn');
+    const token = (tokenInput?.value || '').trim();
+    if (!token) {
+      showSettingsStatus('Paste a GitHub Fine-Grained Token (Contents: Read and write on Quantpulse) first, or use "Copy watchlist.json" + "Open on GitHub ↗".', 'err');
+      tokenInput?.focus();
+      return;
+    }
+    if (!ui.watchlistDraft.crypto.length || !ui.watchlistDraft.stocks.length) {
+      showSettingsStatus('Both Crypto and US Stocks lists must have at least 1 symbol.', 'err');
+      return;
+    }
+
+    try { localStorage.setItem(GH_TOKEN_STORAGE_KEY, token); } catch {}
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+    showSettingsStatus('Updating web-tracker/docs/data/watchlist.json on GitHub…', 'info');
+
+    const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_WATCHLIST_PATH}`;
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json'
+    };
+
+    try {
+      let existingSha = undefined;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(GH_BRANCH)}&t=${Date.now()}`, {
+        method: 'GET',
+        headers,
+        cache: 'no-store'
+      });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        existingSha = meta?.sha;
+      } else if (getRes.status === 401 || getRes.status === 403) {
+        throw new Error(`Token rejected (HTTP ${getRes.status}). Make sure it has "Contents: Read and write" access to ${GH_OWNER}/${GH_REPO}.`);
+      } else if (getRes.status !== 404) {
+        throw new Error(`Could not read existing watchlist (HTTP ${getRes.status}).`);
+      }
+
+      const content = serializeWatchlist(ui.watchlistDraft);
+      const body = {
+        message: `chore: update QuantPulse watchlist (${ui.watchlistDraft.crypto.length} crypto, ${ui.watchlistDraft.stocks.length} stocks)`,
+        content: utf8ToBase64(content),
+        branch: GH_BRANCH
+      };
+      if (existingSha) body.sha = existingSha;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(body)
+      });
+
+      if (!putRes.ok) {
+        let detail = '';
+        try {
+          const errJson = await putRes.json();
+          if (errJson?.message) detail = ` — ${errJson.message}`;
+        } catch {}
+        throw new Error(`Save failed (HTTP ${putRes.status})${detail}`);
+      }
+
+      ui.watchlistSaved = cloneWatchlist(ui.watchlistDraft);
+      ui.watchlistLoaded = true;
+      renderSettingsModal();
+      showSettingsStatus('Saved to GitHub! A fresh scan & page deploy will start automatically in ~1–2 minutes.', 'ok');
+    } catch (err) {
+      showSettingsStatus(err?.message || 'Failed to save watchlist to GitHub.', 'err');
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save to GitHub'; }
+    }
+  }
+
+  async function copyWatchlistJson() {
+    const text = serializeWatchlist(ui.watchlistDraft);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showSettingsStatus('Copied watchlist.json to clipboard. Click "Open on GitHub ↗", paste, and commit.', 'ok');
+        return;
+      }
+      throw new Error('Clipboard unavailable');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showSettingsStatus('Copied watchlist.json to clipboard. Click "Open on GitHub ↗", paste, and commit.', 'ok');
+      } catch {
+        showSettingsStatus('Could not copy automatically. Please check browser clipboard permissions.', 'err');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+  }
+
+  $('settingsBtn')?.addEventListener('click', openSettingsModal);
+  $('settingsCloseBtn')?.addEventListener('click', closeSettingsModal);
+  $('settingsModal')?.addEventListener('click', (e) => {
+    if (e.target === $('settingsModal')) closeSettingsModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.settingsOpen) closeSettingsModal();
+  });
+
+  $('addCryptoForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const symEl = $('cryptoSymbolInput');
+    const nameEl = $('cryptoNameInput');
+    const symbol = normalizeCryptoSymbol(symEl?.value);
+    if (!symbol) {
+      showSettingsStatus('Enter a valid crypto symbol (e.g. DOGE, SUI, or AVAXUSDT).', 'err');
+      return;
+    }
+    if (ui.watchlistDraft.crypto.some((x) => x.symbol === symbol)) {
+      showSettingsStatus(`${symbol} is already in your crypto watchlist.`, 'err');
+      return;
+    }
+    const name = (nameEl?.value || '').trim().slice(0, 40) || symbol.replace(/(USDT|USDC|BUSD|USD)$/, '');
+    ui.watchlistDraft.crypto.push({ symbol, name });
+    if (symEl) symEl.value = '';
+    if (nameEl) nameEl.value = '';
+    showSettingsStatus(`Added ${symbol} to draft. Save to GitHub or copy JSON to apply.`, 'info');
+    renderSettingsModal();
+  });
+
+  $('addStockForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const symEl = $('stockSymbolInput');
+    const nameEl = $('stockNameInput');
+    const symbol = normalizeStockSymbol(symEl?.value);
+    if (!symbol) {
+      showSettingsStatus('Enter a valid US stock ticker (e.g. GOOGL, META, or BRK.B).', 'err');
+      return;
+    }
+    if (ui.watchlistDraft.stocks.some((x) => x.symbol === symbol)) {
+      showSettingsStatus(`${symbol} is already in your US stocks watchlist.`, 'err');
+      return;
+    }
+    const name = (nameEl?.value || '').trim().slice(0, 40) || symbol;
+    ui.watchlistDraft.stocks.push({ symbol, name });
+    if (symEl) symEl.value = '';
+    if (nameEl) nameEl.value = '';
+    showSettingsStatus(`Added ${symbol} to draft. Save to GitHub or copy JSON to apply.`, 'info');
+    renderSettingsModal();
+  });
+
+  $('saveToGithubBtn')?.addEventListener('click', saveWatchlistToGitHub);
+  $('copyWatchlistBtn')?.addEventListener('click', copyWatchlistJson);
+  $('resetWatchlistBtn')?.addEventListener('click', () => {
+    ui.watchlistDraft = cloneWatchlist(ui.watchlistSaved);
+    showSettingsStatus('Draft reset to the currently saved watchlist.', 'info');
+    renderSettingsModal();
+  });
+  $('clearTokenBtn')?.addEventListener('click', () => {
+    try { localStorage.removeItem(GH_TOKEN_STORAGE_KEY); } catch {}
+    const tokenInput = $('ghTokenInput');
+    if (tokenInput) tokenInput.value = '';
+    showSettingsStatus('Cleared saved GitHub token from this browser.', 'info');
+    renderSettingsModal();
+  });
+  $('ghTokenInput')?.addEventListener('input', () => {
+    const clearBtn = $('clearTokenBtn');
+    const val = ($('ghTokenInput')?.value || '').trim();
+    let hasSaved = false;
+    try { hasSaved = !!localStorage.getItem(GH_TOKEN_STORAGE_KEY); } catch {}
+    if (clearBtn) clearBtn.classList.toggle('hidden', !val && !hasSaved);
   });
 
   if (typeof ResizeObserver !== 'undefined') {
